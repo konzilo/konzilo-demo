@@ -11,11 +11,14 @@ rm -rf /var/lib/apt/lists/* /var/cache/apt/*
 
 folders="/var/lib/gitea /typesense-data /typesense-secret /state /builder-secret /preview-secret /editors-secret
 	/purge-secret /accounts-secret /builder-work /preview-work /purge-work /public /admin-config /control /purge-control
-	/accounts-control /thumbnails /search-route /service-data /not-found /not-found-log /searches /searches-log /share-releases /caddy"
+	/accounts-control /sources-work /sources-control /thumbnails /search-route /service-data /not-found /not-found-log /searches
+	/searches-log /share-releases /caddy"
 # shellcheck disable=SC2086
 mkdir -p $folders
 # shellcheck disable=SC2086
 chown node:node $folders
+# The data sources' settings pass through it, which Compose keeps in memory, for `node` alone.
+chmod 700 /sources-control
 mkdir -p /srv
 ln -s /public /srv/site
 ln -s /search-route /srv/search

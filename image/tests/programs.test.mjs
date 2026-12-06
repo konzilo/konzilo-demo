@@ -1,11 +1,11 @@
 // The check that search answers, against a small web server of the test's own: results, none, an error, and
-// silence.
+// silence; and where the start asks it, and the data sources.
 
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 
-import { PROGRAMS, searchCheck, START } from '../runtime/programs.mjs';
+import { PROGRAMS, searchCheck, SOURCES_READY, START } from '../runtime/programs.mjs';
 
 let answer = () => {};
 const server = createServer((request, response) => answer(request, response));
@@ -82,5 +82,15 @@ describe('the start', () => {
     assert.ok(START.slice(0, stage).flat().includes('web') && START.slice(0, stage).flat().includes('typesense'));
     assert.equal(PROGRAMS.search.command, undefined, 'it is a check, which nothing starts');
     assert.notEqual(PROGRAMS.search.background, true, 'the ready line waits for it');
+  });
+
+  test('starts the data sources, which only the editors\' service asks, last, in a work folder of their own, and waits for the file they write when ready', () => {
+    assert.ok(START.at(-1).includes('sources'));
+    assert.ok(START.slice(0, -1).flat().includes('editors'));
+    assert.deepEqual(PROGRAMS.sources.command, ['node', '/konzilo/bin/konzilo-sources.js']);
+    assert.equal(PROGRAMS.sources.environment.KONZILO_FOLDER_WORK, '/sources-work');
+    assert.equal(PROGRAMS.sources.environment.KONZILO_SOURCE_PRIVATE_HOSTS, '');
+    assert.equal(SOURCES_READY, '/tmp/ready');
+    assert.notEqual(PROGRAMS.sources.background, true, 'the ready line waits for it');
   });
 });

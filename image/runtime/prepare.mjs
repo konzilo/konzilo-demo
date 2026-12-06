@@ -24,12 +24,12 @@ import { readAsSeeded } from '/site/scripts/lib/seed-reading.mjs';
 // Every folder that holds state, as Compose has a volume for each; base.sh makes them, given to `node`.
 const STATE = ['/var/lib/gitea', '/typesense-data', '/typesense-secret', '/state', '/builder-secret', '/preview-secret',
   '/editors-secret', '/purge-secret', '/accounts-secret', '/builder-work', '/preview-work', '/purge-work', '/public',
-  '/admin-config', '/control', '/purge-control', '/accounts-control', '/thumbnails', '/search-route', '/service-data',
-  '/not-found', '/not-found-log', '/searches', '/searches-log', '/share-releases', '/caddy'];
+  '/admin-config', '/control', '/purge-control', '/accounts-control', '/sources-work', '/sources-control', '/thumbnails',
+  '/search-route', '/service-data', '/not-found', '/not-found-log', '/searches', '/searches-log', '/share-releases', '/caddy'];
 // Those whose volumes are transient or made again by the program that uses them, which every copy starts with
 // empty, as a restore begins without them (the core's compose/README.md, What each volume holds).
-const EMPTY = ['/purge-work', '/purge-control', '/accounts-control', '/not-found', '/not-found-log', '/searches', '/searches-log',
-  '/share-releases'];
+const EMPTY = ['/purge-work', '/purge-control', '/accounts-control', '/sources-work', '/sources-control', '/not-found',
+  '/not-found-log', '/searches', '/searches-log', '/share-releases'];
 const LOGS = '/tmp/prepare-logs';
 const SECRETS = '/run/secrets';
 const FOOTER = `${FORGEJO_HOME}/custom/templates/custom/footer.tmpl`;

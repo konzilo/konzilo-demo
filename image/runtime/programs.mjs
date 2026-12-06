@@ -70,6 +70,10 @@ export const FORGEJO_ENVIRONMENT = {
 // start begins without (compose.yaml's health check of the builder).
 export const BUILT = '/tmp/built';
 
+// The file the data sources' program writes once it is ready, at once where the site declares no source, in
+// temporary space (compose.yaml's health check of `sources`).
+export const SOURCES_READY = '/tmp/ready';
+
 // Something that answers: an HTTP answer that `ok` accepts, within two seconds.
 const answers = (url, ok = (answer) => answer.ok) => async () => {
   try {
@@ -169,6 +173,18 @@ export const PROGRAMS = {
     environment: { KONZILO_FOLDER_SECRET: '/accounts-secret' },
     ready: async () => true,
   },
+  // The site's own data sources (the core's ADR 0044), which the editors' service hands it to run one at a time in
+  // /sources-control. The demo declares none, and the image's /site never changes, so it prepares nothing, reaches
+  // nothing and only waits, as in Compose. Compose gives it a container, a network and a process namespace of its
+  // own; here it shares the loopback with the other programs, and after each run of a source it would end every
+  // process of the container that is not its own, as the core's src/sources/run.js does, so the other programs too:
+  // the image can run no source.
+  sources: {
+    label: 'the data sources',
+    command: ['node', '/konzilo/bin/konzilo-sources.js'],
+    environment: { KONZILO_FOLDER_WORK: '/sources-work', KONZILO_SOURCE_PRIVATE_HOSTS: '' },
+    ready: async () => existsSync(SOURCES_READY),
+  },
   builder: {
     label: 'the builder',
     command: ['node', '/konzilo/bin/konzilo-builder.js'],
@@ -186,14 +202,14 @@ export const PROGRAMS = {
 
 // The order of a start: Forgejo, search, the web server and the visitors' service at once; and, once they
 // answer, what reaches Forgejo and search: the editors' service, the preview, the purge and the builder; and then
-// the accounts, which only the editors' service asks. With the second stage, once the web server and Typesense
+// the accounts and the data sources, which only the editors' service asks. With the second stage, once the web server and Typesense
 // answer, a search through the web server is asked too. The site is ready when all but the builder answer, that
 // search among them; the release the image holds is served while the builder's first build after the start runs
 // on.
 export const START = [
   ['forgejo', 'typesense', 'web', 'visitors'],
   ['editors', 'preview', 'purge', 'builder', 'search'],
-  ['accounts'],
+  ['accounts', 'sources'],
 ];
 
 // The environment a program is started with.
