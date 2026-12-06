@@ -8,7 +8,7 @@ headline: "Sex tak som ger ett logistikföretag 38 % av elen"
 standfirst: "Norrvik Logistics driver sex distributionscenter i Sverige dygnet runt. Vi byggde 9,4 MWp solceller på taken och 212 laddpunkter på gårdarna utan att stänga en enda lastport."
 excerpt: "9,4 MWp solceller på tak och 212 laddpunkter för depåladdning på sex distributionscenter som aldrig stängde. Solelen står nu för 38 % av deras el."
 customer: "Norrvik Logistics"
-industry: "logistics"
+industry: "industries/logistics.md"
 location: "Jönköping och fem andra orter, Sverige"
 built: "Solceller på tak och depåladdning"
 solarCapacity: 9.4

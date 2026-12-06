@@ -7,7 +7,7 @@ headline: "Six roofs that give a logistics company 38% of its electricity"
 standfirst: "Norrvik Logistics runs six distribution centres in Sweden around the clock. We put 9.4 MWp of solar on their roofs and 212 charge points in their yards without closing a single dock."
 excerpt: "9.4 MWp of rooftop solar and 212 depot charge points on six distribution centres that never closed. Solar now covers 38% of their electricity."
 customer: "Norrvik Logistics"
-industry: "logistics"
+industry: "industries/logistics.md"
 location: "Jönköping and five other sites, Sweden"
 built: "Rooftop solar and depot charging"
 solarCapacity: 9.4

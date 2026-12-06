@@ -39,7 +39,7 @@ const settings = (await siteSettings(Astro.url)) ?? {};
 
 // The opening takes the excerpt as its deck, where an article has its standfirst.
 const opening = { ...entry, data: { ...entry.data, standfirst: entry.data.excerpt } };
-const facts = factsOf(entry, 'job', ['location', 'team', 'employment', 'closingDate'], Astro.url);
+const facts = await factsOf(entry, 'job', ['location', 'team', 'employment', 'closingDate'], Astro.url);
 const crosshead = (words) => String(words).toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
 const apply = settings.vacancyApplyLabel ? [{ label: settings.vacancyApplyLabel, href: `#${crosshead(settings.vacancyApplyLabel)}` }] : [];
 

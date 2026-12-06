@@ -32,7 +32,7 @@ Address `/customers/{slug}/`, collection `case-studies`. The fields, in this ord
 | `standfirst` | core | | | Two sentences under the headline |
 | `excerpt` | core | | | The text of the case's teaser in lists |
 | `customer` | `string` | `text` | Customer | The customer's name as `design/README.md` gives it |
-| `industry` | `string` | `select` | Industry | `logistics` (Logistics and warehousing), `manufacturing` (Manufacturing), `retail` (Retail and commercial property): the three industry pages, each by its page's slug and labelled by its name |
+| `industry` | `post` | `post` | Industry | The page of the case's industry, one post of the site's own type `industry`, required and the same in both languages: `industries/logistics.md`, `industries/manufacturing.md` or `industries/retail.md`, by its file here, as `publishedWith` names a post. The facts show it by its name in breadcrumbs, linked to it, and its page lists the case by `where="industry=this"` |
 | `location` | `string` | `text` | Location | Town or region, and country |
 | `built` | `string` | `text` | What we built | Short: "Rooftop solar and depot charging" |
 | `solarCapacity` | `number` | `number` | Solar capacity, MWp | Left out where there is none |

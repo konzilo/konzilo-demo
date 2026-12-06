@@ -30,6 +30,24 @@
         "hero", "section", "aside", "list-directive", "cards", "accordion", "tabs", "toc", "choice", "eyebrow", "small", "breadcrumbs"
       ]
     },
+    "industry": {
+      "label": { "en": "Industry", "sv": "Bransch" },
+      "plural": { "en": "Industries", "sv": "Branscher" },
+      "collection": "industries",
+      "address": { "en_GB": "/industries/{slug}/", "sv_SE": "/branscher/{slug}/" },
+      "editor": "structure",
+      "elements": [
+        "paragraph", "heading", "list", "quote", "table", "image", "gallery", "post-list", "form",
+        "hero", "section", "aside", "list-directive", "cards", "accordion", "tabs", "toc", "choice", "eyebrow", "small", "breadcrumbs"
+      ],
+      "fields": {
+        "date": {},
+        "modified": {},
+        "breadcrumb": {},
+        "teaser": {},
+        "seo": {}
+      }
+    },
     "article": {
       "collection": "articles",
       "address": { "en_GB": "/insights/{slug}/", "sv_SE": "/insikter/{slug}/" },
@@ -58,17 +76,7 @@
         "standfirst": {},
         "excerpt": {},
         "customer": { "label": { "en": "Customer", "sv": "Kund" }, "type": "string", "control": "text", "required": true, "translated": false },
-        "industry": {
-          "label": { "en": "Industry", "sv": "Bransch" },
-          "type": "string",
-          "control": "select",
-          "options": [
-            { "value": "logistics", "label": { "en_GB": "Logistics and warehousing", "sv_SE": "Logistik och lager" } },
-            { "value": "manufacturing", "label": { "en_GB": "Manufacturing", "sv_SE": "Tillverkning" } },
-            { "value": "retail", "label": { "en_GB": "Retail and commercial property", "sv_SE": "Handel och kommersiella fastigheter" } }
-          ],
-          "translated": false
-        },
+        "industry": { "label": { "en": "Industry", "sv": "Bransch" }, "type": "post", "control": "post", "postTypes": ["industry"], "most": 1, "required": true, "translated": false },
         "location": { "label": { "en": "Location", "sv": "Plats" }, "type": "string", "control": "text", "translated": true },
         "built": { "label": { "en": "What we built", "sv": "Vad vi byggde" }, "type": "string", "control": "text", "translated": true },
         "solarCapacity": { "label": { "en": "Solar capacity, MWp", "sv": "Solcellseffekt, MWp" }, "type": "number", "control": "number", "translated": false },

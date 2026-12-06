@@ -261,6 +261,7 @@
       "confirmation": "Tack. Ditt första nyhetsbrev kommer i början av nästa månad."
     }
   },
+  "ai": { "types": { "industry": { "llmsFull": true } } },
   "cookieDeclaration": {
     "note": "Din webbläsare kan också spara sådant som webbplatsen inte ber den om, t.ex. sitt cacheminne. Det som en webbplats har sparat kan du ta bort i webbläsarens inställningar; då försvinner också ditt val, och webbplatsen frågar igen. Frågor om den här policyn: privacy@ampfield.example."
   },

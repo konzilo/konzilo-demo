@@ -2,7 +2,9 @@
 // opening, as the approved design had them: each under its label in the site description in the page's language, a
 // unit the label gives after its last comma ("Solar capacity, MWp") put after the value instead, a number in the page's
 // language, a day as a <time> in the core's long form, a select's option by the label the core gives it in the page's
-// language, and a value linked where the template names its page. A field without a value is left out.
+// language, and each post a field of the type `post` chooses by its name in breadcrumbs, else its title, linked to its
+// address, as the core's chosenPosts() gives them in the page's language. A field without a value is left out.
+import { chosenPosts } from '@kntnt/konzilo/astro/chosen-posts';
 import { longDate, optionLabel } from '@kntnt/konzilo/astro/helpers';
 import { publicSite } from '@kntnt/konzilo/astro';
 import description from '../../site-description.json';
@@ -21,29 +23,39 @@ const labelAndUnit = (field, locale) => {
   return field.type === 'number' || field.type === 'integer' ? label.split(/,\s*(?=[^,]+$)/) : [label];
 };
 
+// The posts a field of the type `post` chooses, as HTML: each by its name in breadcrumbs, else its title, linked to its
+// address where its type has one.
+async function chosenText(entry, name) {
+  const chosen = await chosenPosts(entry, name);
+  return chosen.map(({ entry: post, url }) => {
+    const text = escapeText(post.data.breadcrumb?.trim() || post.data.title);
+    return url ? `<a href="${escapeAttribute(url)}">${text}</a>` : text;
+  }).join(', ');
+}
+
 /**
  * The facts of a post, in the order `names` gives, each { label, value }, the value as HTML.
  * @param {{ data: object }} entry The post's entry.
  * @param {string} type The post's type in the site description.
  * @param {string[]} names The fields shown.
  * @param {URL} url The page's address, Astro.url, whose language the values take.
- * @param {Record<string, string>} [links] The address a field's value links to, by the field's name.
  */
-export function factsOf(entry, type, names, url, links = {}) {
+export async function factsOf(entry, type, names, url) {
   const fields = description.types[type].fields;
   const { languageTag, locale } = publicSite(url);
-  return names.filter((name) => ![undefined, null, ''].includes(entry.data[name])).map((name) => {
+  const facts = await Promise.all(names.filter((name) => ![undefined, null, ''].includes(entry.data[name])).map(async (name) => {
     const field = fields[name];
     const [label, unit] = labelAndUnit(field, locale);
+    if (field.type === 'post') return { label, value: await chosenText(entry, name) };
     const value = field.control === 'select' ? optionLabel(entry, name, url) : entry.data[name];
     if (field.type === 'date') {
       const day = new Date(value);
       return { label, value: `<time datetime="${day.toISOString().slice(0, 10)}">${escapeText(longDate(day, url))}</time>` };
     }
     if (field.type === 'number' || field.type === 'integer') return { label, value: escapeText(numberText(value, unit, languageTag)) };
-    if (links[name]) return { label, value: `<a href="${escapeAttribute(links[name])}">${escapeText(value)}</a>` };
     return { label, value: escapeText(value) };
-  });
+  }));
+  return facts.filter((fact) => fact.value !== '');
 }
 
 /**

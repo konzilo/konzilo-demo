@@ -1,6 +1,4 @@
 ---
-type: page
-address: /industries/manufacturing/
 title: "Lower energy costs for factories that run all day"
 breadcrumb: "Manufacturing"
 teaser: {"headline":"Manufacturing","text":"Solar for steady daytime loads, batteries for the peaks that set the grid fee, and Pilot to find the waste in between."}
@@ -95,7 +93,7 @@ What we usually find at a factory with 20,000 m² of roof.
 
 :::
 
-::post-list{type="case-study" where="industry=manufacturing" presentation="cards"}
+::post-list{type="case-study" where="industry=this" presentation="cards"}
 
 ::::
 

@@ -1,7 +1,6 @@
 ---
-type: page
-address: /branscher/tillverkning/
 title: "Lägre energikostnader för fabriker som går hela dagen"
+slug: "tillverkning"
 breadcrumb: "Tillverkning"
 teaser: {"headline":"Tillverkning","text":"Solceller för jämn last på dagtid, batterier för effekttopparna som avgör nätavgiften och Pilot för att hitta slöseriet däremellan."}
 description: "Energi på plats för fabriker och livsmedelsproducenter: solceller på tak för lasten dagtid, batterier för effekttoppskapning och reservkraft, och energistyrning som hittar slöseri."
@@ -95,7 +94,7 @@ Det här brukar vi hitta på en fabrik med 20 000 m² tak.
 
 :::
 
-::post-list{type="case-study" where="industry=manufacturing" presentation="cards"}
+::post-list{type="case-study" where="industry=this" presentation="cards"}
 
 ::::
 

@@ -1,7 +1,6 @@
 ---
-type: page
-address: /branscher/logistik/
 title: "Energi för distributionscentraler och deras fordonsflottor"
+slug: "logistik"
 breadcrumb: "Logistik och lager"
 teaser: {"headline":"Logistik och lager","text":"Solceller på stora lagertak, depåladdning för skåpbilar och lastbilar, och batterier för kylrum och effekttoppar vid lastning."}
 description: "Energi på plats för distributionscentraler och lager: solceller på stora tak, depåladdning för eldrivna skåpbilar och lastbilar, och batterier för effekttoppar."
@@ -101,7 +100,7 @@ Det här brukar vi hitta på ett lager på 30 000 m² i Sverige, Danmark, Nederl
 
 :::
 
-::post-list{type="case-study" where="industry=logistics" presentation="cards"}
+::post-list{type="case-study" where="industry=this" presentation="cards"}
 
 > Vi hade sex tak, ca 60 000 m² sammanlagt, som inte gjorde någon nytta för oss. Nu ger de oss 38 % av den el vi använder på ett år, och våra skåpbilar laddar på samma gårdar som de lastas på. Ett och samma företag svarar för alltihop, och det var precis vad jag ville ha.
 >

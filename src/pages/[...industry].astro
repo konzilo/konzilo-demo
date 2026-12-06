@@ -1,0 +1,26 @@
+---
+// An industry's page, the site's own type `industry`, at its address, /industries/<slug>/ (site-description.json), made
+// as a page is (src/pages/[...page].astro): its body as the design's bands through Konzilo Design's PageBody, the
+// page's context given first (src/lib/design-page.js). Its trail is the core's, by its address, Home › Industries ›
+// its name in breadcrumbs, since the page Industries answers at /industries/. Its post list of case studies lists those
+// whose `industry` chooses it, `where="industry=this"`.
+import Body from '@kntnt/konzilo/astro/Body.astro';
+import { entryPages } from '@kntnt/konzilo/astro/languages';
+import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';
+import { render } from 'astro:content';
+import Site from '../layouts/Site.astro';
+import { givePageContext } from '../lib/design-page.js';
+
+export function getStaticPaths() {
+  return entryPages('industries', 'industry');
+}
+
+const { entry, page } = Astro.props;
+const { Content } = await render(entry);
+await givePageContext(Astro, { entry });
+---
+<Site entry={entry} page={page}>
+  <PageBody>
+    <Body post={entry} page={page}><Content /></Body>
+  </PageBody>
+</Site>

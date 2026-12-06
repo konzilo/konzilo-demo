@@ -8,7 +8,7 @@ headline: "Ett batteri i stället för en större nätanslutning"
 standfirst: "Kessel Packaging behövde mer effekt till en ny linje i fabriken i Dordrecht, och nätet kunde ge den om tre år. Ett batteri på 5 MWh gav den på fem månader och har sedan dess sänkt fabrikens nätavgifter med mer än en femtedel."
 excerpt: "Ett batteri på 5 MWh i en förpackningsfabrik i Dordrecht. En ny linje kom i gång tre år innan en större anslutning hade kunnat vara klar, och nätavgifterna sjönk med 22 %."
 customer: "Kessel Packaging"
-industry: "manufacturing"
+industry: "industries/manufacturing.md"
 location: "Dordrecht, Nederländerna"
 built: "Batterilager"
 storageCapacity: 5

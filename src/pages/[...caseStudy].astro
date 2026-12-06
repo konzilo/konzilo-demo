@@ -8,8 +8,8 @@
 // - its key figures under the opening, the type's number fields as Konzilo Design's Key Figures in a section of their
 //   own (src/lib/facts.js);
 // - its body, with the project's other facts beside it in place of the following menu: an Aside Block of a Value List
-//   of the type's other fields (src/lib/facts.js), the industry linked to the page whose teaser headline is the
-//   option's label in the main language, or that page's translation in the page's language;
+//   of the type's other fields (src/lib/facts.js), the industry by the name in breadcrumbs of the industry's page the
+//   case study chooses, linked to that page in the page's language;
 // - "More case studies": those the core's relatedPosts() ranks, filled up to three with the newest, and a link to the
 //   rest;
 // - and the band that closes it, leading on to a site assessment: the insert the setting `caseStudyClosing` chooses,
@@ -19,8 +19,7 @@
 // docs/spec/konzilo.md places them. Every word the template shows that no post holds, the facts' heading and "More
 // case studies" with its link, is a setting of the site's own, and the closing band an insert a setting chooses.
 import Body from '@kntnt/konzilo/astro/Body.astro';
-import { optionLabel } from '@kntnt/konzilo/astro/helpers';
-import { entryPages, languages, pageLanguage, translations } from '@kntnt/konzilo/astro/languages';
+import { entryPages } from '@kntnt/konzilo/astro/languages';
 import { listedPosts, relatedPosts, RELATED_POSTS } from '@kntnt/konzilo/astro/post-lists';
 import { siteInsert, siteSettings } from '@kntnt/konzilo/astro/site-settings';
 import AsideBlock from '@kntnt/konzilo-design/components/AsideBlock.astro';
@@ -31,7 +30,7 @@ import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';
 import ReadMore from '@kntnt/konzilo-design/page-parts/ReadMore.astro';
 import Section from '@kntnt/konzilo-design/page-parts/Section.astro';
 import ValueList from '@kntnt/konzilo-design/page-parts/ValueList.astro';
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import Site from '../layouts/Site.astro';
 import { givePageContext } from '../lib/design-page.js';
 import { factsOf, figuresOf } from '../lib/facts.js';
@@ -45,15 +44,8 @@ const { Content } = await render(entry);
 await givePageContext(Astro, { entry, title: entry.data.headline });
 const settings = (await siteSettings(Astro.url)) ?? {};
 
-// The industry's page, by its teaser headline in the main language, which is the label the select's option has in
-// it, in the page's language.
-const language = pageLanguage(Astro.url);
-const [main] = languages();
-const industry = optionLabel(entry, 'industry', main.tag);
-const industryPage = (await getCollection('pages')).find((one) => one.id.startsWith(`${main.tag}/`) && one.data.teaser?.headline === industry);
-const industryUrl = industryPage ? (await translations(industryPage)).find((member) => member.language?.tag === language?.tag)?.url : undefined;
 const figures = figuresOf(entry, 'case-study', ['solarCapacity', 'storageCapacity', 'chargePoints'], Astro.url);
-const facts = factsOf(entry, 'case-study', ['customer', 'industry', 'location', 'built', 'contract', 'inService'], Astro.url, { industry: industryUrl });
+const facts = await factsOf(entry, 'case-study', ['customer', 'industry', 'location', 'built', 'contract', 'inService'], Astro.url);
 
 // The other case studies: the related ones, filled up to three with the newest not already among them.
 let others = await relatedPosts(entry);

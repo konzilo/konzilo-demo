@@ -1,6 +1,4 @@
 ---
-type: page
-address: /industries/retail/
 title: "Solar and charging for retail parks and the property around them"
 breadcrumb: "Retail and commercial property"
 teaser: {"headline":"Retail and commercial property","text":"Solar on store roofs for the landlord supply, charging for visitors, and emission figures tenants can use."}
@@ -95,7 +93,7 @@ What we usually find at a park of ten to fifteen stores.
 
 :::
 
-::post-list{type="case-study" where="industry=retail" presentation="cards"}
+::post-list{type="case-study" where="industry=this" presentation="cards"}
 
 > In daylight the roofs now cover the landlord supply on all eleven of our parks. Our tenants ask what their units' emissions are, and we can tell them, park by park. The chargers bring drivers who stay for an hour.
 >

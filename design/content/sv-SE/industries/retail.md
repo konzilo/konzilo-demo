@@ -1,7 +1,6 @@
 ---
-type: page
-address: /branscher/handel/
 title: "Solceller och laddning för handelsområden och fastigheterna runt dem"
+slug: "handel"
 breadcrumb: "Handel och kommersiella fastigheter"
 teaser: {"headline":"Handel och kommersiella fastigheter","text":"Solceller på butikstaken för fastighetselen, laddning för besökare och utsläppssiffror som hyresgästerna kan använda."}
 description: "Energi på plats för handelsområden, köpcentrum och kommersiella fastigheter: solceller på tak för fastighetselen, laddning för besökare och rapportering för hyresgäster."
@@ -95,7 +94,7 @@ Det här brukar vi hitta på ett handelsområde med tio till femton butiker.
 
 :::
 
-::post-list{type="case-study" where="industry=retail" presentation="cards"}
+::post-list{type="case-study" where="industry=this" presentation="cards"}
 
 > I dagsljus täcker taken nu fastighetselen på alla elva av våra handelsområden. Våra hyresgäster frågar vilka utsläpp deras lokaler har, och vi kan svara, handelsområde för handelsområde. Laddarna lockar bilister som stannar en timme.
 >

@@ -7,7 +7,7 @@ headline: "Eleven retail parks that run on their own roofs by day"
 standfirst: "Westerport Retail Parks owns eleven parks in the north of England. Their roofs now cover the landlord supply in daylight, and their car parks hold 340 charge points for visitors."
 excerpt: "6.8 MWp of rooftop solar and 340 charge points across eleven retail parks in the north of England. By day, the roofs cover the landlord supply."
 customer: "Westerport Retail Parks"
-industry: "retail"
+industry: "industries/retail.md"
 location: "Eleven parks in the north of England, United Kingdom"
 built: "Rooftop solar and visitor charging"
 solarCapacity: 6.8

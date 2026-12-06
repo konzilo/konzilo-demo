@@ -176,9 +176,9 @@ export const PROGRAMS = {
   // The site's own data sources (the core's ADR 0044), which the editors' service hands it to run one at a time in
   // /sources-control. The demo declares none, and the image's /site never changes, so it prepares nothing, reaches
   // nothing and only waits, as in Compose. Compose gives it a container, a network and a process namespace of its
-  // own; here it shares the loopback with the other programs, and after each run of a source it would end every
-  // process of the container that is not its own, as the core's src/sources/run.js does, so the other programs too:
-  // the image can run no source.
+  // own; here it shares the container and the loopback with the other programs. After a run of a source it ends only
+  // the processes that run started, each marked by KONZILO_SOURCE_RUN in its environment (the core's
+  // src/sources/run.js, its ADR 0087), so the supervisor and the other programs run on, with nothing to set.
   sources: {
     label: 'the data sources',
     command: ['node', '/konzilo/bin/konzilo-sources.js'],

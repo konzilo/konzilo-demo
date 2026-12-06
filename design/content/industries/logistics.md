@@ -1,6 +1,4 @@
 ---
-type: page
-address: /industries/logistics/
 title: "Energy for distribution centres and their fleets"
 breadcrumb: "Logistics and warehousing"
 teaser: {"headline":"Logistics and warehousing","text":"Solar on large warehouse roofs, depot charging for vans and trucks, and batteries for cold stores and loading peaks."}
@@ -101,7 +99,7 @@ What we usually find at a warehouse of 30,000 m² in Sweden, Denmark, the Nether
 
 :::
 
-::post-list{type="case-study" where="industry=logistics" presentation="cards"}
+::post-list{type="case-study" where="industry=this" presentation="cards"}
 
 > We had six roofs, about 60,000 m² in all, that did nothing for us. Now they give us 38% of the electricity we use in a year, and our vans charge in the same yards they load in. One company answers for all of it, which is what I wanted.
 >

@@ -107,7 +107,10 @@ function templateSettings(templates, postId, insertId, file) {
 const CHOICES = ['headerActionPage', 'articleMorePage', 'caseStudyMorePage', 'caseStudyClosing', 'vacancyAllPage', 'termNewsletter'];
 
 // Where a post of each kind is in design/content/, by the folder, and the post type it is.
-const POST_FOLDERS = { pages: 'page', canvases: 'canvas', articles: 'article', 'case-studies': 'case-study', jobs: 'job', bands: 'band' };
+const POST_FOLDERS = { pages: 'page', canvases: 'canvas', industries: 'industry', articles: 'article', 'case-studies': 'case-study', jobs: 'job', bands: 'band' };
+// The types whose posts design/content/ gives no date, as no visitor reads one: a page, a canvas and an industry's page.
+// Each takes the moment the content is made at, as an insert does.
+const UNDATED = new Set(['page', 'canvas', 'industry']);
 // A type whose eyebrow, the label its teaser shows where it has no category (Konzilo Design's teaserOf()), is a field
 // of its own where design/content/ leaves the eyebrow out: a case study's customer, as the design shows it. The field
 // stays, since the core lets a site neither label its eyebrow for an editor nor require it, and the case study's facts
@@ -471,6 +474,14 @@ async function makeSource(site, out) {
     return body;
   };
 
+  // The posts a field of the type `post` chooses, each by its file in design/content/, the main language's, as
+  // `publishedWith` names one: as an editor's save holds them, by their IDs, which their translations share, the ID
+  // alone where the field takes one at most (the core's content-format.md, Posts that choose posts).
+  const chosenIds = (field, value, where) => {
+    const idOfFile = (file) => (posts.find((one) => one.language.main && one.path === file) ?? stop(`${where}: ${field.name} names ${file}, which is no post of design/content/`)).id;
+    if (field.most === 1) return typeof value === 'string' ? idOfFile(value) : stop(`${where}: ${field.name} names one post, by its file in design/content/`);
+    return Array.isArray(value) ? value.map(idOfFile) : stop(`${where}: ${field.name} is a list of the files of the posts it chooses`);
+  };
   const termId = (taxonomy, slug, where) => (terms.get(taxonomy.name).get(slug) ?? stop(`${where}: names the ${taxonomy.name} ${slug}, which design/content/${taxonomy.collection}/ has not got`)).id;
   const sourceFile = (post) => `${post.type.collection}/${post.language.tag}/${post.id}.md`;
 
@@ -483,7 +494,7 @@ async function makeSource(site, out) {
     if (fields.status !== undefined && fields.status !== 'draft') stop(`${path}: its status is ${fields.status}; design/content/ marks a draft alone, by status: draft`);
     post.draft = fields.status === 'draft';
     if (post.draft && fields.date !== undefined) stop(`${path}: a draft has no date, since it has not been published`);
-    const date = post.draft ? null : fields.date ?? (type.name === 'page' || type.name === 'canvas' || !type.address ? DEMO_MOMENT : stop(`${path}: a ${type.name} has its date`));
+    const date = post.draft ? null : fields.date ?? (UNDATED.has(type.name) || !type.address ? DEMO_MOMENT : stop(`${path}: a ${type.name} has its date`));
     // A post dated after the moment the content is made at is scheduled for its date, as an editor's save of it says;
     // every other post but a draft is published.
     post.scheduled = date !== null && new Date(date) > new Date(DEMO_MOMENT) ? date : null;
@@ -521,6 +532,7 @@ async function makeSource(site, out) {
       }
       const field = fieldsOf.get(key) ?? stop(`${path}: ${key} is no field of a ${type.name}`);
       if (field.kind === 'terms') written[key] = value.map((slug) => termId(field.taxonomy, slug, path));
+      else if (field.kind === 'post') written[key] = chosenIds(field, value, path);
       else if (field.kind === 'image') written[key] = { ...value, src: picture(value.src, path) };
       else if (field.kind === 'teaser') written[key] = value.image ? { ...value, image: { ...value.image, src: picture(value.image.src, path) } } : value;
       else if (field.kind === 'seo') stop(`${path}: sets seo, which this script does not carry over; write description`);
@@ -565,7 +577,7 @@ async function makeSource(site, out) {
   const each = languages.map((language, at) => {
     const one = given[at];
     const file = fileOf(language);
-    const known = ['title', 'slogan', 'description', 'publisher', 'header', 'menu', 'footer', 'forms', 'cookieDeclaration', 'templates', ...TEMPLATES_ONLY];
+    const known = ['title', 'slogan', 'description', 'publisher', 'header', 'menu', 'footer', 'forms', 'ai', 'cookieDeclaration', 'templates', ...TEMPLATES_ONLY];
     const unknown = Object.keys(one).filter((key) => !known.includes(key));
     const carried = new Set(['cookieDeclaration.note', 'header.cta', 'header.menuWord', 'header.search', 'header.search.word', 'header.search.links', 'footer.upper.b1', 'footer.upper.a2', 'footer.lower.b1', 'footer.lower.a2']);
     for (const [where, part] of Object.entries({ header: one.header, 'header.search': one.header.search ?? {}, 'footer.upper': one.footer.upper, 'footer.lower': one.footer.lower, cookieDeclaration: one.cookieDeclaration ?? {} })) {
@@ -653,6 +665,12 @@ async function makeSource(site, out) {
   if (extra.length > 0) stop(`site-description.json declares the forms ${extra.join(', ')}, which site.json has not got`);
   const forms = Object.fromEntries(Object.keys(wantedForms).map((name) => [name, { confirmation: inEach(given.map((one) => one.forms[name].confirmation)) }]));
 
+  // The AI visibility settings that differ from the core's defaults, one in every language (the core's settings group
+  // `ai`), which the intake fills out with the defaults: the industries' pages in llms-full.txt, as a page is, since the
+  // core's default holds only the built-in page there.
+  const ai = given.map((one) => one.ai);
+  if (!ai.every((one) => same(one, ai[0]))) stop('site.json: ai is one in every language, and the languages\' site.json give it differently');
+
   const notFound = posts.find((post) => post.notFound) ?? stop(`${NOT_FOUND} is missing`);
   const title = inEach(given.map((one) => one.title));
   const settings = {
@@ -662,6 +680,7 @@ async function makeSource(site, out) {
     ...ownSettings,
     search: { description: inEach(given.map((one) => one.description)), publisher },
     metaLine: { types: { article: { format: inEach(languages.map((language) => META_LINE_FORMAT[language.locale] ?? stop(`scripts/demo-content.mjs has no meta line in ${language.locale}`))) } } },
+    ...(ai[0] === undefined ? {} : { ai: ai[0] }),
     legalPages: each[0].legalPages,
     forms,
     notFound: { page: notFound.id },

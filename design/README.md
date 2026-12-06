@@ -68,7 +68,7 @@ Four have a case study: Norrvik Logistics, Brantevik Foods, Lindhagen Furniture 
 
 ## The site
 
-Two languages: British English, the main language, and Swedish, each under its prefix, `/en/` and `/sv/` (`languages.md`). `/` leads to `/en/` with a `301`, and each English page's address without its prefix leads to it. Each page and post is in both languages, the other's `hreflang` alternate, `x-default` the English. A case study's, an article's and a vacancy's Swedish slug is its own, `{slug}` in both columns.
+Two languages: British English, the main language, and Swedish, each under its prefix, `/en/` and `/sv/` (`languages.md`). `/` leads to `/en/` with a `301`, and each English page's address without its prefix leads to it. Each page and post is in both languages, the other's `hreflang` alternate, `x-default` the English. An industry's, a case study's, an article's and a vacancy's Swedish slug is its own, `{slug}` in both columns.
 
 The last column says which pages the design phase drew as mockups. The built site is the reference for the design.
 
@@ -81,9 +81,7 @@ The last column says which pages the design phase drew as mockups. The built sit
 | `/en/solutions/fleet-charging/` | `/sv/losningar/laddning-for-fordonsflottor/` | Fleet charging | page | as Rooftop solar |
 | `/en/solutions/ampfield-pilot/` | `/sv/losningar/ampfield-pilot/` | Ampfield Pilot | page | as Rooftop solar |
 | `/en/industries/` | `/sv/branscher/` | Industries | page | as Solutions |
-| `/en/industries/logistics/` | `/sv/branscher/logistik/` | Logistics and warehousing | page | yes |
-| `/en/industries/manufacturing/` | `/sv/branscher/tillverkning/` | Manufacturing | page | as Logistics and warehousing |
-| `/en/industries/retail/` | `/sv/branscher/handel/` | Retail and commercial property | page | as Logistics and warehousing |
+| `/en/industries/{slug}/` | `/sv/branscher/{slug}/` | An industry, three of them: Logistics and warehousing at `logistics` and `logistik`, Manufacturing at `manufacturing` and `tillverkning`, and Retail and commercial property at `retail` and `handel` | the site's own type `industry` | yes, Logistics and warehousing |
 | `/en/customers/` | `/sv/kunder/` | Customers, the list of all case studies, reached from the industry pages and the case studies' trails; not in the menu | page with a post list | yes |
 | `/en/customers/{slug}/` | `/sv/kunder/{slug}/` | A case study, five of them: Kessel Packaging's dated 15 December 2027 and so scheduled, in a publishing set with the article that announces it | the site's own type `case-study` | yes, Norrvik Logistics |
 | `/en/insights/` | `/sv/insikter/` | Insights | page with a post list | yes |
