@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 
-import { PROGRAMS, searchCheck, SOURCES_READY, START } from '../runtime/programs.mjs';
+import { environmentOf, PROGRAMS, searchCheck, SOURCES_READY, START } from '../runtime/programs.mjs';
 
 let answer = () => {};
 const server = createServer((request, response) => answer(request, response));
@@ -92,5 +92,9 @@ describe('the start', () => {
     assert.equal(PROGRAMS.sources.environment.KONZILO_SOURCE_PRIVATE_HOSTS, '');
     assert.equal(SOURCES_READY, '/tmp/ready');
     assert.notEqual(PROGRAMS.sources.background, true, 'the ready line waits for it');
+  });
+
+  test('has the builder ask each video\'s service, as the core\'s Compose does by default', () => {
+    assert.equal(environmentOf(PROGRAMS.builder, {}).KONZILO_VIDEO_SERVICES, 'on');
   });
 });

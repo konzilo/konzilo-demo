@@ -45,6 +45,10 @@ export const ENVIRONMENT = {
   KONZILO_FORGEJO_MAIL: 'true',
   KONZILO_FORGEJO_MAIL_PROTOCOL: 'dummy',
   ASTRO_TELEMETRY_DISABLED: '1',
+  // The builder asks each video's service what it says of a video a saved post embeds, for the structured data, as
+  // the core's Compose does by default. The seed keeps no facts, so the first build, when the image is built, asks
+  // YouTube for the roof article's video in each language, and the ledger keeps what it says.
+  KONZILO_VIDEO_SERVICES: 'on',
   KONZILO_PEER_FORGEJO: 'http://127.0.0.1:3000',
   KONZILO_PEER_TYPESENSE: 'http://127.0.0.1:8108',
   KONZILO_PEER_EDITORS: 'http://127.0.0.1:4100',
