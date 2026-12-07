@@ -107,7 +107,7 @@ function templateSettings(templates, postId, insertId, file) {
 const CHOICES = ['headerActionPage', 'articleMorePage', 'caseStudyMorePage', 'caseStudyClosing', 'vacancyAllPage', 'termNewsletter'];
 
 // Where a post of each kind is in design/content/, by the folder, and the post type it is.
-const POST_FOLDERS = { pages: 'page', canvases: 'canvas', industries: 'industry', articles: 'article', 'case-studies': 'case-study', jobs: 'job', bands: 'band' };
+const POST_FOLDERS = { pages: 'page', canvases: 'canvas', industries: 'industry', articles: 'article', 'case-studies': 'case-study', jobs: 'job', offices: 'office', bands: 'band' };
 // The types whose posts design/content/ gives no date, as no visitor reads one: a page, a canvas and an industry's page.
 // Each takes the moment the content is made at, as an insert does.
 const UNDATED = new Set(['page', 'canvas', 'industry']);

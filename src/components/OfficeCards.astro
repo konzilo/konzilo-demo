@@ -1,0 +1,59 @@
+---
+// The presentation `offices` of a post list (site-description.json): the site's own type `office` as cards, drawn as
+// Konzilo Design draws a :::cards directive (its docs/spec/directives.md, `cards`), so that the contact page's offices
+// look as the cards written by hand there looked. Konzilo Design has no presentation of offices, and gains none until a
+// second site asks for one. Each card holds:
+//
+// - its eyebrow, the line over its name, such as "Head office", and its name, the office's title, as an h3, since the
+//   list stands under a section's h2;
+// - its postal address on two lines, the street, then the postal code and the town, the code after the town in the
+//   United Kingdom, as a British address writes it, and the country by the label its select gives in the page's
+//   language;
+// - its telephone number, linked, after its note where it has one, such as Rotterdam's "Calls go through our
+//   switchboard in Gothenburg", and a Swedish number in Swedish as a Swede writes it, 031-390 06 00
+//   (design/languages.md, Telephone numbers);
+// - its e-mail address, linked, after the label of the field that holds it, "E-mail".
+//
+// The core hands a presentation { posts, options, empty, pager, list }, each post { entry, url }; an office has no
+// page, so no card links to one.
+import { publicSite } from '@kntnt/konzilo/astro';
+import { optionLabel } from '@kntnt/konzilo/astro/helpers';
+import { contactOf } from '@kntnt/konzilo-design/directives';
+import description from '../../site-description.json';
+import { labelIn } from '../lib/words.js';
+
+const { posts = [], empty, 'data-konzilo-block': block } = Astro.props;
+const { locale } = publicSite(Astro.url);
+const fields = description.types.office.fields;
+
+const escapeText = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeAttribute = (text) => escapeText(text).replace(/"/g, '&quot;');
+// A heading's id as the core gives a heading in a body one: its words in lower case, joined by hyphens.
+const idOf = (words) => String(words).toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
+// A number as the page's language writes it: a Swedish one, +46 and then the area code, in Swedish as 0 and the area
+// code, a hyphen after it; any other as it is held, with its country code.
+const numberIn = (number) => (locale === 'sv_SE' && number.startsWith('+46 ') ? `0${number.slice(4)}`.replace(' ', '-') : number);
+
+const paragraph = (html) => `<p class="kn-card-text" data-kn-type="small">${html}</p>`;
+function card({ entry }) {
+  const data = entry.data;
+  const country = optionLabel(entry, 'country', Astro.url);
+  const place = data.country === 'GB' ? `${data.locality} ${data.postalCode}` : `${data.postalCode} ${data.locality}`;
+  const number = numberIn(data.telephone);
+  const note = data.telephoneNote?.trim();
+  const href = `tel:${data.telephone.replace(/[^\d+]/g, '')}`;
+  // A number alone in its paragraph is the card's key fact, as Konzilo Design marks one in a :::cards directive.
+  const contact = note ? null : contactOf(href, number);
+  const call = `<a href="${escapeAttribute(href)}"${contact ? ` data-kn-contact="${contact}"` : ''}>${escapeText(number)}</a>`;
+  return `<article class="kn-card">${
+    data.eyebrow ? `<p class="kn-card-eyebrow" data-kn-type="label">${escapeText(data.eyebrow)}</p>` : ''
+  }<h3 class="kn-card-heading" data-kn-type="heading-5" id="${escapeAttribute(idOf(data.title))}">${escapeText(data.title)}</h3>${
+    paragraph(`${escapeText(data.street)}<br>\n${escapeText(place)}, ${escapeText(country)}`)
+  }${paragraph(note ? `${escapeText(note)}, ${call}` : call)}${
+    paragraph(`${escapeText(labelIn(fields.email.label, locale))} <a href="mailto:${escapeAttribute(data.email)}">${escapeText(data.email)}</a>`)
+  }</article>`;
+}
+---
+{posts.length > 0
+  ? <div class="kn-card-grid kn-cards" data-konzilo-block={block} set:html={posts.map(card).join('')} />
+  : empty && <p data-konzilo-block={block}>{empty}</p>}

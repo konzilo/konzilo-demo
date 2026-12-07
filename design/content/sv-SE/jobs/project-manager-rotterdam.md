@@ -4,7 +4,7 @@ slug: "projektledare-rotterdam"
 date: 2026-11-09T08:00:00Z
 modified: 2026-11-09T08:00:00Z
 excerpt: "Du leder bygget av solceller på tak och batterilager på industrianläggningar i hela Nederländerna, sex till tio projekt åt gången, från påskrivet avtal till överlämning."
-location: "rotterdam"
+office: "offices/rotterdam.md"
 team: "Projektering och leverans"
 employment: "permanent-full-time"
 closingDate: 2027-12-13

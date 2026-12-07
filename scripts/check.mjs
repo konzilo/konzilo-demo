@@ -8,7 +8,10 @@
 //      post and term of design/content/ in the place of its {slug} in each language, but a post scheduled for a
 //      later moment and a draft, which demo-content/ holds and the build leaves out of the content it fills; the
 //      root leads to the main language's start page, and each page names its counterparts in the other languages
-//      as its hreflang alternates, the main language's as x-default.
+//      as its hreflang alternates, the main language's as x-default;
+//   4. each vacancy's page holds a job posting that has what Google's guide asks of one, its place the office the
+//      vacancy chooses (scripts/lib/job-postings.mjs), the contact page holds every office as a LocalBusiness, and no
+//      other page holds either.
 //
 //   npm run check
 //
@@ -20,6 +23,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { digestOf } from './lib/files.mjs';
 import { coreModule, DEMO_MOMENT, isDraftFile, ROOT } from './lib/intake.mjs';
+import { graphOf, jobPostingProblems, nodesOf } from './lib/job-postings.mjs';
 
 const DEMO = join(ROOT, 'demo-content');
 const DIST = join(ROOT, 'dist');
@@ -175,3 +179,33 @@ const surplus = results.filter((one) => one.built && one.leftOut);
 if (surplus.length > 0) fail(`built though the demo content leaves it out: ${surplus.map((one) => one.address).join(', ')}`);
 if (missing.length > 0) fail(`not built: ${missing.map((one) => one.address).join(', ')}`);
 console.log(`check: every address of design/README.md's table is built in ${languages.length} languages, ${results.filter((one) => one.built).length} pages and checks, ${results.filter((one) => one.leftOut?.startsWith('scheduled')).length} scheduled for later and ${results.filter((one) => one.leftOut?.startsWith('a draft')).length} draft left out`);
+
+// 4. The structured data of the vacancies and the offices. Each vacancy, by its file in design/content/jobs/, with its
+// page in each language and the office it chooses, by the office's file, whose slug names its LocalBusiness, `@id`
+// `<origin>/#office-<slug>`, in every language, since an office's translation keeps its slug.
+const jobs = site.types.job;
+const fill = (address, slug) => address.replace('{slug}', slug);
+const offices = readdirSync(join(DESIGN_CONTENT, site.types.office.collection)).filter((name) => name.endsWith('.md'));
+const vacancies = slugsIn(jobs.collection).filter(({ scheduled, draft }) => !scheduled && !draft).flatMap(({ slugs }) => {
+  const chosen = valueOf(join(DESIGN_CONTENT, jobs.collection, `${slugs[main.tag]}.md`), 'office');
+  const office = /^offices\/([a-z0-9-]+)\.md$/.exec(chosen ?? '')?.[1] ?? fail(`design/content/${jobs.collection}/${slugs[main.tag]}.md chooses no office by its file: ${chosen}`);
+  return languages.map((language) => ({ address: `/${language.prefix}${fill(addressIn(jobs, language), slugs[language.tag])}`, office }));
+});
+const contactPages = new Set(pairs.find((addresses) => addresses[0] === `/${main.prefix}/contact/`) ?? fail('design/README.md\'s table has no /contact/'));
+const problems = [];
+for (const { address, office } of vacancies) {
+  const found = jobPostingProblems(graphOf(readFileSync(page(address), 'utf8')), { office: `/#office-${office}` });
+  problems.push(...found.map((problem) => `${address}: its JobPosting ${problem}`));
+}
+const vacancyPages = new Set(vacancies.map(({ address }) => address));
+for (const address of pairs.flat().filter((one) => isBuilt(page(one)))) {
+  const graph = graphOf(readFileSync(page(address), 'utf8'));
+  const named = nodesOf(graph, 'LocalBusiness').map((node) => node['@id']?.split('#office-')[1]);
+  if (!vacancyPages.has(address) && nodesOf(graph, 'JobPosting').length > 0) problems.push(`${address}: holds a JobPosting, and is no vacancy's page`);
+  if (contactPages.has(address)) {
+    const wanted = offices.map((name) => name.replace(/\.md$/, '')).sort();
+    if (JSON.stringify([...named].sort()) !== JSON.stringify(wanted)) problems.push(`${address}: holds the offices ${JSON.stringify(named)}, not ${JSON.stringify(wanted)}`);
+  } else if (!vacancyPages.has(address) && named.length > 0) problems.push(`${address}: holds the offices ${JSON.stringify(named)}, and is neither the contact page nor a vacancy's page`);
+}
+if (problems.length > 0) fail(`the structured data of the vacancies and the offices falls short:\n  ${problems.join('\n  ')}`);
+console.log(`check: each of the ${vacancies.length} vacancies' pages holds a JobPosting with what Google's guide asks, at its office; each contact page holds the ${offices.length} offices; no other page holds either`);

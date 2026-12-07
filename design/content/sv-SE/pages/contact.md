@@ -30,7 +30,7 @@ Berätta om din anläggning, eller fråga det du vill veta innan du bokar något
 
 :::
 
-::::section
+:::section
 
 ![Göteborgs hamn i dagsljus: skjul med röda tak i förgrunden, kranar längs kajen och staden på andra sidan vattnet](image:about-gothenburg)
 
@@ -38,55 +38,9 @@ Berätta om din anläggning, eller fråga det du vill veta innan du bokar något
 
 Du är välkommen till alla fyra. Säg till i förväg när du kommer, så finns någon på plats som känner till din typ av anläggning.
 
-:::cards
-
-### Göteborg
-
-::eyebrow[Huvudkontor]
-
-Fältverksgatan 6\
-417 64 Göteborg, Sverige
-
-[031-390 06 00](tel:+46313900600)
-
-E-post [hello@ampfield.example](mailto:hello@ampfield.example)
-
-### Malmö
-
-::eyebrow[Södra Sverige och Danmark]
-
-Kranbalksvägen 4\
-211 19 Malmö, Sverige
-
-[040-628 04 00](tel:+46406280400)
-
-E-post [malmo@ampfield.example](mailto:malmo@ampfield.example)
-
-### Rotterdam
-
-::eyebrow[Nederländerna]
-
-Werfkade 31\
-3089 JK Rotterdam, Nederländerna
-
-Samtal går via vår växel i Göteborg, [031-390 06 00](tel:+46313900600)
-
-E-post [rotterdam@ampfield.example](mailto:rotterdam@ampfield.example)
-
-### Leeds
-
-::eyebrow[Storbritannien]
-
-14 Weighbridge Approach\
-Leeds LS1 4BR, Storbritannien
-
-[+44 113 496 0420](tel:+441134960420)
-
-E-post [leeds@ampfield.example](mailto:leeds@ampfield.example)
+::post-list{type="office" order="position" presentation="offices"}
 
 :::
-
-::::
 
 ::::section{surface="tint"}
 

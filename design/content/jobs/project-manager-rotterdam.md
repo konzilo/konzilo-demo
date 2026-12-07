@@ -3,7 +3,7 @@ title: "Project Manager, Solar and Storage"
 date: 2026-11-09T08:00:00Z
 modified: 2026-11-09T08:00:00Z
 excerpt: "Lead the building of rooftop solar and battery systems on industrial sites across the Netherlands, six to ten projects at a time, from signed contract to handover."
-location: "rotterdam"
+office: "offices/rotterdam.md"
 team: "Engineering and Delivery"
 employment: "permanent-full-time"
 closingDate: 2027-12-13

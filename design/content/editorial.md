@@ -56,13 +56,31 @@ Address `/about/careers/{slug}/`, collection `jobs`. The fields, in this order:
 | `date` | core | | | Published |
 | `modified` | core | | | Last changed |
 | `excerpt` | core | | | One sentence on the work, for the card on the careers page |
-| `location` | `string` | `select` | Office | `gothenburg` (Gothenburg), `malmo` (Malmö), `rotterdam` (Rotterdam), `leeds` (Leeds) |
+| `office` | `post` | `post` | Office | The office the work is at, a post of the type `office` (below), by its file, `offices/gothenburg.md`; required |
 | `team` | `string` | `text` | Team | Such as `Engineering and Delivery` or `Energy Services` |
-| `employment` | `string` | `select` | Employment | `permanent-full-time` (Permanent, full time), `permanent-part-time` (Permanent, part time), `fixed-term` (Fixed term) |
+| `employment` | `string` | `select` | Employment | `permanent-full-time` (Permanent, full time), `permanent-part-time` (Permanent, part time), `fixed-term` (Fixed term), each naming Google's value under `schema`: `FULL_TIME`, `PART_TIME`, `TEMPORARY` |
 | `closingDate` | `date` | `date` | Last day to apply | Every one a year on, after 12 November 2027, so that the demo shows open vacancies for a year; each text says that applications are read as they come in |
 | `seo` | core | | | Not set in these files |
 
-Structured data types: none of the core's fits a vacancy (see Wishes). Body elements: `paragraph`, `heading`, `list`, and the design system's `list-directive`, for the actions under "How to apply".
+Structured data type: `JobPosting`, its `validThrough` from `closingDate`, its `employmentType` from `employment` and its `jobLocation` from `office`; the core fills its title, its body as its description, its date as `datePosted` and the publisher as the hiring organisation. Body elements: `paragraph`, `heading`, `list`, and the design system's `list-directive`, for the actions under "How to apply".
+
+### `office`
+
+No address, collection `offices`: an office has no page of its own. The contact page lists the offices by a post list in the site's own presentation `offices` (`src/components/OfficeCards.astro`), as cards, and a vacancy chooses one by its `office`. The fields, in this order:
+
+| Field | Type | Control | Label | Notes |
+|---|---|---|---|---|
+| `eyebrow` | core | | | The line over the office's name: `Head office`, or the region it serves |
+| `street` | `string` | `text` | Street address | Required |
+| `postalCode` | `string` | `text` | Postal code | Required; a card writes it after the town in the United Kingdom, before it elsewhere |
+| `locality` | `string` | `text` | Town | Required, translated |
+| `country` | `string` | `select` | Country | `SE` (Sweden), `NL` (the Netherlands), `GB` (United Kingdom), the value ISO 3166-1's two letters, as Google's guide asks of a job posting's country, the label what a card shows; required |
+| `telephoneNote` | `string` | `text` | Words before the telephone number | Translated; where calls go elsewhere: Rotterdam's `Calls go through our switchboard in Gothenburg` |
+| `telephone` | `string` | `text` | Telephone, with the country code | Required, `+46 31 390 06 00`; a Swedish card writes a Swedish number as a Swede does, `031-390 06 00` |
+| `email` | `string` | `text` | E-mail | Required; a card writes its label before it |
+| `position` | `integer` | `number` | Place among the offices, 1 for the head office | Required; the contact page lists them by it: Gothenburg 1, Malmö 2, Rotterdam 3, Leeds 4 |
+
+Structured data type: `LocalBusiness`, its address from `street`, `postalCode`, `locality` and `country`, its `telephone` and its `email`; the core gives its title as its name and the publisher as its parent. It stands on the contact page, which lists them all, and on each vacancy at it. Body elements: `paragraph`, though an office has no body.
 
 ## The showpiece and the scheduled article
 
@@ -143,5 +161,4 @@ When the texts were written, Konzilo Design's `docs/spec/directives.md` recorded
 
 Each used the nearest element that exists. They belong in `design/gaps.md`.
 
-- **A vacancy as `JobPosting`.** A type of the site's own may only offer the seven structured data types the core knows, and none of them describes a vacancy. `closingDate`, `location` and `employment` would fill `validThrough`, `jobLocation` and `employmentType`.
 - **A dedicated picture for the showpiece's body.** It uses `rooftop-detail`, which the Rooftop solar page also uses. A picture of its own would be better: `article-roof-ballast`, a close view of an east–west system's mounting rails, protective pads and ballast blocks on a membrane roof.

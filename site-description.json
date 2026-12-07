@@ -104,37 +104,62 @@
       "plural": { "en": "Vacancies", "sv": "Lediga tjänster" },
       "collection": "jobs",
       "address": { "en_GB": "/about/careers/{slug}/", "sv_SE": "/om-oss/karriar/{slug}/" },
+      "structuredDataTypes": ["JobPosting"],
       "elements": ["paragraph", "heading", "list", "list-directive"],
       "fields": {
         "date": {},
         "modified": {},
         "excerpt": {},
-        "location": {
-          "label": { "en": "Office", "sv": "Kontor" },
-          "type": "string",
-          "control": "select",
-          "options": [
-            { "value": "gothenburg", "label": { "en_GB": "Gothenburg", "sv_SE": "Göteborg" } },
-            { "value": "malmo", "label": { "en_GB": "Malmö", "sv_SE": "Malmö" } },
-            { "value": "rotterdam", "label": { "en_GB": "Rotterdam", "sv_SE": "Rotterdam" } },
-            { "value": "leeds", "label": { "en_GB": "Leeds", "sv_SE": "Leeds" } }
-          ],
-          "translated": false
-        },
+        "office": { "label": { "en": "Office", "sv": "Kontor" }, "type": "post", "control": "post", "postTypes": ["office"], "most": 1, "required": true, "translated": false },
         "team": { "label": { "en": "Team", "sv": "Avdelning" }, "type": "string", "control": "text", "translated": true },
         "employment": {
           "label": { "en": "Employment", "sv": "Anställning" },
           "type": "string",
           "control": "select",
           "options": [
-            { "value": "permanent-full-time", "label": { "en_GB": "Permanent, full time", "sv_SE": "Tillsvidare, heltid" } },
-            { "value": "permanent-part-time", "label": { "en_GB": "Permanent, part time", "sv_SE": "Tillsvidare, deltid" } },
-            { "value": "fixed-term", "label": { "en_GB": "Fixed term", "sv_SE": "Visstid" } }
+            { "value": "permanent-full-time", "label": { "en_GB": "Permanent, full time", "sv_SE": "Tillsvidare, heltid" }, "schema": "FULL_TIME" },
+            { "value": "permanent-part-time", "label": { "en_GB": "Permanent, part time", "sv_SE": "Tillsvidare, deltid" }, "schema": "PART_TIME" },
+            { "value": "fixed-term", "label": { "en_GB": "Fixed term", "sv_SE": "Visstid" }, "schema": "TEMPORARY" }
           ],
           "translated": false
         },
         "closingDate": { "label": { "en": "Last day to apply", "sv": "Sista ansökningsdag" }, "type": "date", "control": "date", "translated": false },
         "seo": {}
+      },
+      "structuredData": { "validThrough": "closingDate", "employmentType": "employment", "jobLocation": { "office": "office" } }
+    },
+    "office": {
+      "label": { "en": "Office", "sv": "Kontor" },
+      "plural": { "en": "Offices", "sv": "Kontor" },
+      "collection": "offices",
+      "structuredDataTypes": ["LocalBusiness"],
+      "elements": ["paragraph"],
+      "fields": {
+        "eyebrow": {},
+        "street": { "label": { "en": "Street address", "sv": "Gatuadress" }, "type": "string", "control": "text", "required": true, "translated": false },
+        "postalCode": { "label": { "en": "Postal code", "sv": "Postnummer" }, "type": "string", "control": "text", "required": true, "translated": false },
+        "locality": { "label": { "en": "Town", "sv": "Ort" }, "type": "string", "control": "text", "required": true, "translated": true },
+        "country": {
+          "label": { "en": "Country", "sv": "Land" },
+          "type": "string",
+          "control": "select",
+          "options": [
+            { "value": "SE", "label": { "en_GB": "Sweden", "sv_SE": "Sverige" } },
+            { "value": "NL", "label": { "en_GB": "the Netherlands", "sv_SE": "Nederländerna" } },
+            { "value": "GB", "label": { "en_GB": "United Kingdom", "sv_SE": "Storbritannien" } }
+          ],
+          "required": true,
+          "translated": false
+        },
+        "telephoneNote": { "label": { "en": "Words before the telephone number", "sv": "Text före telefonnumret" }, "type": "string", "control": "text", "translated": true },
+        "telephone": { "label": { "en": "Telephone, with the country code", "sv": "Telefon, med landsnummer" }, "type": "string", "control": "text", "required": true, "translated": false },
+        "email": { "label": { "en": "E-mail", "sv": "E-post" }, "type": "string", "control": "text", "required": true, "translated": false },
+        "position": { "label": { "en": "Place among the offices, 1 for the head office", "sv": "Plats bland kontoren, 1 för huvudkontoret" }, "type": "integer", "control": "number", "required": true, "translated": false }
+      },
+      "structuredData": {
+        "address": { "streetAddress": "street", "postalCode": "postalCode", "addressLocality": "locality", "addressCountry": "country" },
+        "telephone": "telephone",
+        "email": "email"
       }
     },
     "band": {
@@ -159,6 +184,7 @@
         "filters": { "label": "Rows", "type": "string", "control": "text" }
       }
     },
+    "offices": { "label": "Offices", "options": {} },
     "rows": {
       "label": "Rows",
       "options": {

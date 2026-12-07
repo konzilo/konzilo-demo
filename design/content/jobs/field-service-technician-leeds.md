@@ -3,7 +3,7 @@ title: "Field Service Technician"
 date: 2026-10-21T08:00:00Z
 modified: 2026-10-21T08:00:00Z
 excerpt: "Keep solar, battery and charging systems running across the north of England, from planned maintenance to finding the fault in a fast charger on a Saturday."
-location: "leeds"
+office: "offices/leeds.md"
 team: "Energy Services"
 employment: "permanent-full-time"
 closingDate: 2027-11-30

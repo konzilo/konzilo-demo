@@ -30,7 +30,7 @@ Tell us about your site, or ask what you want to know before you book anything. 
 
 :::
 
-::::section
+:::section
 
 ![Gothenburg's harbour in daylight, with red-roofed sheds in front, cranes along the quay and the city across the water](image:about-gothenburg)
 
@@ -38,55 +38,9 @@ Tell us about your site, or ask what you want to know before you book anything. 
 
 Visitors are welcome at all four. Tell us when you are coming, and someone who knows your kind of site will be there.
 
-:::cards
-
-### Gothenburg
-
-::eyebrow[Head office]
-
-Fältverksgatan 6\
-417 64 Gothenburg, Sweden
-
-[+46 31 390 06 00](tel:+46313900600)
-
-E-mail [hello@ampfield.example](mailto:hello@ampfield.example)
-
-### Malmö
-
-::eyebrow[Southern Sweden and Denmark]
-
-Kranbalksvägen 4\
-211 19 Malmö, Sweden
-
-[+46 40 628 04 00](tel:+46406280400)
-
-E-mail [malmo@ampfield.example](mailto:malmo@ampfield.example)
-
-### Rotterdam
-
-::eyebrow[The Netherlands]
-
-Werfkade 31\
-3089 JK Rotterdam, the Netherlands
-
-Calls go through our switchboard in Gothenburg, [+46 31 390 06 00](tel:+46313900600)
-
-E-mail [rotterdam@ampfield.example](mailto:rotterdam@ampfield.example)
-
-### Leeds
-
-::eyebrow[United Kingdom]
-
-14 Weighbridge Approach\
-Leeds LS1 4BR, United Kingdom
-
-[+44 113 496 0420](tel:+441134960420)
-
-E-mail [leeds@ampfield.example](mailto:leeds@ampfield.example)
+::post-list{type="office" order="position" presentation="offices"}
 
 :::
-
-::::
 
 ::::section{surface="tint"}
 

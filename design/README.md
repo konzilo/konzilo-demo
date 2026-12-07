@@ -92,8 +92,8 @@ The last column says which pages the design phase drew as mockups. The built sit
 | `/en/about/` | `/sv/om-oss/` | About us | page | yes |
 | `/en/about/team/` | `/sv/om-oss/team/` | Team | page | yes |
 | `/en/about/careers/` | `/sv/om-oss/karriar/` | Careers | page with a post list | yes |
-| `/en/about/careers/{slug}/` | `/sv/om-oss/karriar/{slug}/` | A vacancy, three of them | the site's own type `job` | yes, one |
-| `/en/contact/` | `/sv/kontakt/` | Contact, with the form `contact` | page | yes, and at phone width |
+| `/en/about/careers/{slug}/` | `/sv/om-oss/karriar/{slug}/` | A vacancy, three of them, each at the office it chooses, and a job posting to search engines | the site's own type `job` | yes, one |
+| `/en/contact/` | `/sv/kontakt/` | Contact, with the form `contact`, and the four offices, posts of the site's own type `office`, which have no page, listed as cards | page | yes, and at phone width |
 | `/en/faq/` | `/sv/fragor-och-svar/` | Questions and answers | page | yes |
 | `/en/privacy-policy/` | `/sv/integritetspolicy/` | Privacy policy | page | yes |
 | `/en/cookie-policy/` | `/sv/cookiepolicy/` | Cookie policy | page | as Privacy policy |

@@ -7,7 +7,6 @@ What the design phase wanted and could not have, and the faults it found on the 
 | Wish | Where | Used instead |
 |---|---|---|
 | A featured post on the first page of a paged list only | Insights | The featured list repeats on every page. Konzilo 0.11.0 gives `firstPage="true"`, which hides the list alone, so the section's heading "Latest" would stand over nothing on page 2 and on; not taken up until a section can go with its list |
-| A vacancy marked up as a job posting for search engines | The vacancies | Nothing: a site's own type may offer only the structured data types the core knows; konzilo/konzilo#80 |
 
 ## Faults and shortcomings in Konzilo Design
 
