@@ -116,9 +116,10 @@ const UNDATED = new Set(['page', 'canvas', 'industry']);
 // stays, since the core lets a site neither label its eyebrow for an editor nor require it, and the case study's facts
 // show the customer as a value of its own.
 const EYEBROW_FROM = { 'case-study': 'customer' };
-// The files in design/content/ that are no post or term: what describes the content, which the main language alone
-// has, and the site's words and the search page's words, which each language has.
-const MAIN_ONLY = new Set(['README.md', 'editorial.md', 'redirects.json']);
+// The files in design/content/ that are no post or term: what describes the content and the facts of the videos the
+// posts embed, which the intake is handed (scripts/lib/intake.mjs), which the main language alone has, and the site's
+// words and the search page's words, which each language has.
+const MAIN_ONLY = new Set(['README.md', 'editorial.md', 'redirects.json', 'videos.json']);
 const EACH_LANGUAGE = new Set(['site.json', 'system/search.md']);
 // The post an Admin chooses for addresses not found.
 const NOT_FOUND = 'system/not-found.md';
@@ -759,7 +760,7 @@ async function main() {
 
   // The demo content, as the intake writes it at the moment the content is made at: every post live but the scheduled
   // ones, which wait for their moments and have no file yet, and the drafts, which it keeps off the site.
-  const report = runIntake({ source, content });
+  const report = await runIntake({ source, content });
   const problems = shortfalls(report, made.names, { waiting: made.scheduled.map((post) => ({ file: sourceFile(post), at: post.scheduled })), drafts: made.drafts.map(sourceFile) });
   // Each post at the address design/content/ gives it, below its language's prefix.
   for (const post of made.posts.filter((one) => !one.notFound)) {
@@ -777,7 +778,7 @@ async function main() {
   if (made.scheduled.length > 0) {
     const later = new Date(Math.max(...made.scheduled.map((post) => new Date(post.scheduled).valueOf())) + 60_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
     const ahead = join(WORK, 'ahead');
-    const second = runIntake({ source, content: ahead, moment: later });
+    const second = await runIntake({ source, content: ahead, moment: later });
     problems.push(...shortfalls(second, made.names, { passed: made.scheduled.map(sourceFile), drafts: made.drafts.map(sourceFile) }).map((line) => `at ${later}: ${line}`));
     for (const post of made.scheduled) {
       const found = second.posts.find((one) => one.file === sourceFile(post));
@@ -808,7 +809,7 @@ async function main() {
       writeFileSync(path, text.replace(/^status: "draft"$/m, `status: "published"\ndate: ${DEMO_MOMENT}`));
     }
     const drafted = join(WORK, 'drafts');
-    const third = runIntake({ source: published, content: drafted });
+    const third = await runIntake({ source: published, content: drafted });
     problems.push(...shortfalls(third, made.names, { waiting: made.scheduled.map((post) => ({ file: sourceFile(post), at: post.scheduled })) }).map((line) => `with the drafts published: ${line}`));
     for (const post of made.drafts) {
       const found = third.posts.find((one) => one.file === sourceFile(post));

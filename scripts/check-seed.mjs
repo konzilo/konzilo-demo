@@ -67,7 +67,7 @@ const seededDrafts = files.filter(({ path, content: contents }) => path.endsWith
 if (seededDrafts.length !== drafts.length) fail(`demo-content/ holds ${drafts.length} drafts, and the seed made ${seededDrafts.length} draft source files`);
 
 const started = Date.now();
-const report = runIntake({ source, content });
+const report = await runIntake({ source, content });
 const seconds = ((Date.now() - started) / 1000).toFixed(1);
 const problems = shortfalls(report, new Map(), { waiting: seededAhead.map(({ path, content: contents }) => ({ file: path, at: dateOf(contents) })), drafts: seededDrafts.map(({ path }) => path) });
 if (problems.length > 0) fail(`the intake did not take the seeded content as it is (kept in ${WORK}):\n  ${problems.join('\n  ')}`);

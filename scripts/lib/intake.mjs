@@ -2,7 +2,7 @@
 // reports, held to the demo's standard: no refusal, no warning, every post live.
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -20,12 +20,39 @@ export const coreModule = (path) => import(pathToFileURL(join(CORE, path)).href)
 
 const intakeCommand = () => join(CORE, JSON.parse(readFileSync(join(CORE, 'package.json'), 'utf8')).bin['konzilo-intake']);
 
+// What the services of the videos the demo's posts embed said of them, design/content/videos.json: by each video's
+// address, its facts as the core keeps them, { name, thumbnailUrl, uploadDate, duration, description }, the last three
+// where the service gave them (askVideoFacts() in the core's src/intake/videos.js), each as its oEmbed endpoint
+// answered when it was asked, by hand. The intake never asks them here, so that the demo content is made offline and
+// the same on any day: it is handed these, kept for each post's source file as a build that took up the post's save
+// would have kept them, and writes them into the post's content file as `videoFacts` (the core's content-format.md,
+// Embeds).
+export const VIDEO_FACTS = join(ROOT, 'design/content/videos.json');
+
+// The ledger's `videos` for the source files in `source`: each post the build that takes up its save would ask its
+// videos' services for, by its key, { source, videos }, its source file's hash and, by each video's address, the facts
+// design/content/videos.json keeps. Throws where a post embeds a video whose facts it does not keep.
+async function keptVideos(source, site) {
+  const [{ videosToAsk }, { sourceFilesIn }, { readSiteDescription }] = await Promise.all(['src/intake/videos.js', 'src/intake/content-folder.js', 'src/site-description.js'].map(coreModule));
+  const kept = existsSync(VIDEO_FACTS) ? JSON.parse(readFileSync(VIDEO_FACTS, 'utf8')) : {};
+  const asked = videosToAsk({ files: sourceFilesIn(source), site: readSiteDescription(join(site, 'site-description.json')), ledger: null });
+  const missing = asked.flatMap(({ key, videos }) => videos.filter(({ address }) => !kept[address]).map(({ address }) => `${address}, which the post ${key} embeds`));
+  if (missing.length > 0) throw new Error(`design/content/videos.json keeps no facts of ${missing.join('; ')}: ask its service's oEmbed endpoint, and keep its title as name and its thumbnail_url as thumbnailUrl there`);
+  return Object.fromEntries(asked.map(({ key, source: hash, videos }) => [key, { source: hash, videos: Object.fromEntries(videos.map(({ address }) => [address, kept[address]])) }]));
+}
+
 // Runs `konzilo-intake <source> --no-roles --site <site> --content <content> --now <moment>`, and gives what it
-// prints: { refusals, warnings, posts, written, removed, next }. Throws when the command fails or stops.
-export function runIntake({ source, content, site = ROOT, moment = DEMO_MOMENT }) {
-  const env = { ...process.env };
+// prints: { refusals, warnings, posts, written, removed, next }. Throws when the command fails or stops. It asks no
+// video's service: the ledger in <content> is handed what design/content/videos.json keeps (keptVideos()).
+export async function runIntake({ source, content, site = ROOT, moment = DEMO_MOMENT }) {
+  const env = { ...process.env, KONZILO_VIDEO_SERVICES: 'off' };
   // A link to the editors' host is a refusal only where one is named; a local copy names none.
   delete env.KONZILO_ADMIN_ORIGIN;
+  const videos = await keptVideos(source, site);
+  const ledgerFile = join(content, '.post-ids.json');
+  const ledger = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, 'utf8')) : { posts: {} };
+  mkdirSync(content, { recursive: true });
+  writeFileSync(ledgerFile, `${JSON.stringify({ ...ledger, videos: { ...ledger.videos, ...videos } }, null, 2)}\n`);
   const run = spawnSync(process.execPath, [intakeCommand(), source, '--no-roles', '--site', site, '--content', content, '--now', moment], { env, encoding: 'utf8', maxBuffer: 1024 * 1024 * 256 });
   if (run.error) throw run.error;
   if (run.status !== 0) throw new Error(`konzilo-intake exited with ${run.status}${run.status === 3 ? ', stopped by its guard' : ''}:\n${run.stderr || run.stdout}`);

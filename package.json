@@ -23,7 +23,7 @@
     "image:check:arches": "node image/checks/arches.mjs"
   },
   "dependencies": {
-    "@kntnt/konzilo": "file:vendor/kntnt-konzilo-0.31.0.tgz",
+    "@kntnt/konzilo": "file:vendor/kntnt-konzilo-0.32.0.tgz",
     "@kntnt/konzilo-design": "file:vendor/kntnt-konzilo-design-0.26.0.tgz",
     "astro": "7.4.13"
   },

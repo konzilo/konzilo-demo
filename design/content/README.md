@@ -14,7 +14,8 @@ The text of every page of the demo site, in Konzilo's Markdown with Konzilo Desi
 | `system/not-found.md` | The 404 page, as the post an Admin chooses for it | the pages' agent |
 | `system/search.md` | The search page's words, by the core's keys, and an example query with what it should find | the pages' agent |
 | `articles/`, `case-studies/`, `jobs/`, `authors/`, `categories/`, `topics/`, `solutions/`, `editorial.md` | The articles, case studies, vacancies and their terms | the posts' agent |
-| `sv-SE/` | The Swedish translation of each file above but this file, `editorial.md` and `redirects.json`, at the same path, as `../languages.md` says; its `site.json` adds `words`, the Swedish words of Konzilo Design | the translators |
+| `sv-SE/` | The Swedish translation of each file above but this file, `editorial.md`, `redirects.json` and `videos.json`, at the same path, as `../languages.md` says; its `site.json` adds `words`, the Swedish words of Konzilo Design | the translators |
+| `videos.json` | What the service of each video a post embeds said of it, by the video's address: its title as `name` and its thumbnail as `thumbnailUrl`, and its day as `uploadDate`, its length as `duration` and its description where the service gives them, as its oEmbed endpoint answered when asked by hand. The build hands them to the core's intake, which asks no service here, and writes them into the post's content file as `videoFacts`, from which the page marks the video up as a `VideoObject`; a video without them stops the build. Asked again when a video is added or changed | the build |
 | `redirects.json` | The site's own redirect rules, as the core's `redirects.json` holds them, each `from`, `to` and `status`; a rule to a post's address leads to the post | the build |
 
 ## A file's form
