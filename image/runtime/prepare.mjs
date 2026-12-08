@@ -177,7 +177,7 @@ async function prepare() {
     for (const name of readdirSync(folder)) rmSync(`${folder}/${name}`, { recursive: true, force: true });
   }
   const missing = ['/public/current', '/search-route/search-route.caddy', '/admin-config/config.json', '/purge-secret/token',
-    '/accounts-secret/token', '/editors-secret/pushes-token', '/editors-secret/feed-token', '/editors-secret/people.json', FOOTER]
+    '/builder-secret/migrator-token', '/accounts-secret/token', '/editors-secret/pushes-token', '/editors-secret/feed-token', '/editors-secret/people.json', FOOTER]
     .filter((path) => !existsSync(path));
   if (missing.length > 0) throw new Error(`the first start left no ${missing.join(', ')}\n--- the builder's last lines\n${tail('builder', 60)}\n--- Typesense's last lines\n${tail('typesense', 20)}`);
 

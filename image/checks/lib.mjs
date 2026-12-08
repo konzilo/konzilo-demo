@@ -548,7 +548,8 @@ export function ask({ port, method = 'GET', path = '/', host = 'localhost', head
 // the editors' service folds it from, in the container `name`. The admin host serves the site's body styles as
 // the body field loads them, at /body.css, and the list of titles internal links are chosen from, at
 // /_konzilo/titles, only to one who may read the source, and the people with a role, at /_konzilo/users, and the
-// data sources, at /_konzilo/sources, only to an Admin. The data sources' program, with no source declared, is
+// data sources, at /_konzilo/sources, only to an Admin, and where the site's migration steps stand, at
+// /_konzilo/steps, only to one signed in. The data sources' program, with no source declared, is
 // ready and says it reaches nothing. Forgejo's root leads on to the editor, and the preview's host passes a share link's address to the
 // editors' service, which refuses one that has no share's cookie, rather than to the preview's gate. Gives what
 // each answered.
@@ -581,6 +582,8 @@ export async function hostsAndService(name) {
   if (users.status !== 401) failed(`/_konzilo/users answered one not signed in with ${users.status}, not 401: ${users.body.slice(0, 200)}`);
   const sources = await ask({ port: PORTS.admin, path: '/_konzilo/sources' });
   if (sources.status !== 401) failed(`/_konzilo/sources answered one not signed in with ${sources.status}, not 401: ${sources.body.slice(0, 200)}`);
+  const steps = await ask({ port: PORTS.admin, path: '/_konzilo/steps' });
+  if (steps.status !== 401) failed(`/_konzilo/steps answered one not signed in with ${steps.status}, not 401: ${steps.body.slice(0, 200)}`);
   const sourcesLog = quietly('exec', name, 'cat', '/tmp/konzilo-logs/sources.log') ?? '';
   if (quietly('exec', name, 'test', '-f', '/tmp/ready') === null || !sourcesLog.includes('declares no data source yet')) failed(`the data sources' program is not idle and ready, with no source declared: ${sourcesLog.slice(-300)}`);
   const root = await fetch(`${origin('git')}/`, { redirect: 'manual' });
@@ -594,7 +597,7 @@ export async function hostsAndService(name) {
   const contentLfs = await ask({ port: PORTS.git, method: 'POST', path: `/${SITE}/content.git/info/lfs/objects/batch`, headers: lfs, body: batch });
   if (contentLfs.status === 404 && contentLfs.body === '') failed(`the content repository's LFS, /${SITE}/content.git/info/lfs/, is not let through to Forgejo`);
   if (!/git-lfs\+json/.test(contentLfs.type ?? '')) failed(`the content repository's LFS answered ${contentLfs.status} ${contentLfs.type}, not as Git LFS: ${contentLfs.body.slice(0, 200)}`);
-  return { refused, violations: violations.status, consent: consent.status, notFoundLogged: missing, bodyStyles: bodyStyles.body.length, titles: titles.status, users: users.status, sources: sources.status, forgejoRoot: root.status, share: share.status, contentLfs: contentLfs.status };
+  return { refused, violations: violations.status, consent: consent.status, notFoundLogged: missing, bodyStyles: bodyStyles.body.length, titles: titles.status, users: users.status, sources: sources.status, steps: steps.status, forgejoRoot: root.status, share: share.status, contentLfs: contentLfs.status };
 }
 
 // The log of searches without results, as the Admin signed in on `page` meets it: words that find nothing, searched

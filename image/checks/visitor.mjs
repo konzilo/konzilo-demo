@@ -21,7 +21,7 @@
 // "Published with"; the Editor's save of a Swedish translation, timed too; every host refusing a foreign name with 421, and the visitors' service taking a policy's violation
 // report and refusing a consent record it cannot read, and the web server logging an address not found where the
 // editors' service folds it from, and the admin host serving the body field's styles and refusing the list of
-// titles and the people with a role to one not signed in, Forgejo's root leading on to the editor, and a share
+// titles, the people with a role and where the migration steps stand to one not signed in, Forgejo's root leading on to the editor, and a share
 // link's address on the preview's host answered by the editors' service, the content repository's LFS let through to
 // Forgejo; the site's own redirect rule, the landing page in each language kept from search engines, its sitemap and its
 // search, and
@@ -134,7 +134,7 @@ async function visiting(run, { label, full }) {
     installedNothing(NAME);
     say(`${label}: the first build after the start is done, and the start installed nothing; idle memory ${mib(result.idle)}`);
     result.answers = await hostsAndService(NAME);
-    say(`${label}: each host refused a foreign name with an empty 421, /_konzilo/violations took a report with ${result.answers.violations}, /_konzilo/consent refused an unreadable record with ${result.answers.consent}, the log of addresses not found holds ${result.answers.notFoundLogged}, the admin host serves the body field's styles, ${result.answers.bodyStyles} bytes, /_konzilo/titles and /_konzilo/users refused one not signed in with ${result.answers.titles} and ${result.answers.users}, Forgejo's root led on to the editor with ${result.answers.forgejoRoot}, a share link's address with no cookie answered ${result.answers.share} from the editors' service, and the content repository's LFS answered ${result.answers.contentLfs} from Forgejo`);
+    say(`${label}: each host refused a foreign name with an empty 421, /_konzilo/violations took a report with ${result.answers.violations}, /_konzilo/consent refused an unreadable record with ${result.answers.consent}, the log of addresses not found holds ${result.answers.notFoundLogged}, the admin host serves the body field's styles, ${result.answers.bodyStyles} bytes, /_konzilo/titles, /_konzilo/users and /_konzilo/steps refused one not signed in with ${result.answers.titles}, ${result.answers.users} and ${result.answers.steps}, Forgejo's root led on to the editor with ${result.answers.forgejoRoot}, a share link's address with no cookie answered ${result.answers.share} from the editors' service, and the content repository's LFS answered ${result.answers.contentLfs} from Forgejo`);
 
     result.redirectAndHidden = await redirectAndHidden(LANDING);
     say(`${label}: ${LANDING.from} answered ${result.redirectAndHidden.redirect}; ${LANDING.hidden} says noindex, is not in the sitemap, and a search for "${LANDING.words}" found ${result.redirectAndHidden.hits} results without it`);
