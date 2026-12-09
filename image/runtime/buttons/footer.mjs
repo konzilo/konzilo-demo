@@ -1,5 +1,7 @@
 // Writes the demo's buttons into Forgejo's own extension template, custom/footer.tmpl, after the seed has made
-// the people and kept their keys: each person's name, role, password and key, and the script of sign-in.js.
+// the people and kept their keys: each person's name, role, password and key, and the script of sign-in.js. They
+// follow what the core's start wrote there, the link beside a recovery key that goes on to the editor (since
+// Konzilo 0.35.0, ADR 0007), which they keep.
 //
 //   node footer.mjs <footer.tmpl to write>
 
@@ -34,10 +36,18 @@ export function footerOf(people) {
   return text;
 }
 
+// The core's footer, as its start wrote it with the editor's origin in place of its mark, and the demo's buttons
+// after it. A core with no footer of its own leaves the buttons alone.
+export function footerAfter(core, people) {
+  if (core.includes('@KONZILO_ADMIN_ORIGIN@')) throw new Error('the core\'s footer still holds its mark of the editor\'s origin, which its start writes');
+  return `${core}${core && !core.endsWith('\n') ? '\n' : ''}${footerOf(people)}`;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const out = process.argv[2];
   const people = PEOPLE.map((person) => ({ ...person, key: readFileSync(keyFileOf(person), 'utf8').trim() }));
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, footerOf(people));
-  console.log(`footer.mjs: the buttons for ${people.map((person) => person.user).join(', ')} in ${out}`);
+  const core = existsSync(out) ? readFileSync(out, 'utf8') : '';
+  writeFileSync(out, footerAfter(core, people));
+  console.log(`footer.mjs: the buttons for ${people.map((person) => person.user).join(', ')} in ${out}${core ? ', after the core\'s footer' : ''}`);
 }

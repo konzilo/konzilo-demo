@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { describe, test } from 'node:test';
 
-import { footerOf } from '../runtime/buttons/footer.mjs';
+import { footerAfter, footerOf } from '../runtime/buttons/footer.mjs';
 import { konziloDemoSignIn } from '../runtime/buttons/sign-in.js';
 import { PEOPLE } from '../runtime/programs.mjs';
 
@@ -167,5 +167,14 @@ describe('the sign-in buttons', () => {
     assert.match(text, /^<script>\(function konziloDemoSignIn\(/);
     assert.ok(/^[\x09\x0a\x20-\x7e]*$/.test(text));
     assert.throws(() => footerOf([{ ...people[0], password: 'a{{b' }]), /\{\{/);
+  });
+
+  test('keeps the core\'s footer, the way on beside a recovery key, before the buttons, once its start has written the editor\'s origin', () => {
+    const core = '{{if .PageIsSettingsSecurity}}<script>const editor = \'http://localhost:8081\';</script>{{end}}';
+    const text = footerAfter(core, people);
+    assert.ok(text.startsWith(`${core}\n<script>(function konziloDemoSignIn(`));
+    assert.equal(text, `${core}\n${footerOf(people)}`);
+    assert.equal(footerAfter('', people), footerOf(people));
+    assert.throws(() => footerAfter(core.replace('http://localhost:8081', '@KONZILO_ADMIN_ORIGIN@'), people), /mark of the editor's origin/);
   });
 });

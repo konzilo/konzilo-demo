@@ -127,7 +127,9 @@ async function prepare() {
   for (const folder of [FORGEJO_ENVIRONMENT.HOME, FORGEJO_ENVIRONMENT.GITEA_TEMP]) mkdirSync(folder, { recursive: true, mode: 0o700 });
   writeAppIni({ composeFile: '/konzilo/compose/compose.yaml', out: FORGEJO_INI, environment: { ...process.env, ...ENVIRONMENT } });
   const forgejoEnvironment = { ...process.env, ...FORGEJO_ENVIRONMENT };
-  await run('forgejo-init', ['sh', '/konzilo/compose/forgejo/init.sh'], forgejoEnvironment);
+  // The editor's origin, which Compose gives forgejo-init alone, and which init.sh writes into the core's footer, the
+  // link beside a recovery key that goes on to the editor (Konzilo 0.35.0, ADR 0007).
+  await run('forgejo-init', ['sh', '/konzilo/compose/forgejo/init.sh'], { ...forgejoEnvironment, KONZILO_ADMIN_ORIGIN: ENVIRONMENT.KONZILO_ADMIN_ORIGIN });
   say('Forgejo is set up');
 
   start('forgejo');

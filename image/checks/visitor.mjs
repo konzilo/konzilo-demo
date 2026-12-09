@@ -27,7 +27,8 @@
 // search, and
 // the document the seed made an entry of the document library, served with its own headers and linked from the
 // landing page with its type and size; the Admin's Users page listing the three
-// people and adding a colleague, whose mail Forgejo writes to its log; a search that finds nothing, searched twice,
+// people and adding a colleague, whose mail Forgejo writes to its log, and who, once they have chosen a password and
+// set up a second factor in the editor's sign-in window, goes on to the editor by the link beside the recovery key; a search that finds nothing, searched twice,
 // written to the web server's log of searches and listed as searched twice on the Admin's Searches without results
 // page, where "battery", which finds results, is not; the Editor's share link to the draft in each language, read
 // in a browser with no session; the Reviewer signed in to the live preview, shown the demo's
@@ -39,7 +40,7 @@
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, docker, draftDocumentLinks, draftPosts, hostsAndService, installedNothing, keptFromSearch, languages, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
+import { addColleague, docker, draftDocumentLinks, draftPosts, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -166,6 +167,8 @@ async function visiting(run, { label, full }) {
       say(`${label}: the Admin's save was live at ${adminSaved.link} ${result.adminSaveSeconds} s after Save, with its release's policy`);
       result.users = await addColleague(first.page, NAME);
       say(`${label}: the Users page lists ${result.users.listed.join(', ')}, each marked as the start puts back, and added ${result.users.colleague} as an Editor, whose mail "${result.users.subject}" Forgejo wrote to its log with a link that leads to choosing a password`);
+      result.goOn = await goOnFromRecoveryKey(await context(), result.users.link);
+      say(`${label}: ${result.users.colleague} chose a password by the mail's link, set up a second factor in the editor's sign-in window, and beside the recovery key clicked "${result.goOn.words}" (${result.goOn.lang}), which closed the window with the editor signed in`);
       result.searchesWithoutResults = await searchesWithoutResults(first.page, NAME);
       say(`${label}: a search for "${result.searchesWithoutResults.words}" found nothing twice, the web server logged it twice, and the Admin's Searches without results page counts it ${result.searchesWithoutResults.count} times, and lists no "battery"`);
     }

@@ -679,7 +679,51 @@ export async function addColleague(page, name) {
   if (!link || new URL(link).origin !== origin('git')) failed(`Forgejo's mail to ${colleague.email} holds no link to choose a password at ${origin('git')}: ${mail.text.slice(0, 400)}`);
   const choosing = await fetch(link);
   if (choosing.status !== 200 || !/id="password"/.test(await choosing.text())) failed(`the mail's link answered ${choosing.status}, not the page to choose a password`);
-  return { listed, colleague: colleague.login, subject: mail.subject };
+  return { listed, colleague: colleague.login, subject: mail.subject, link };
+}
+
+// The words of the link beside the recovery key, which the editor gives in its interface language (Konzilo 0.35.0,
+// ADR 0007).
+const GO_ON = 'I have kept my single-use recovery key – go to the editor';
+
+// A colleague added on the Users page, in `context`, a browser context of their own, with `link`, the one in
+// Forgejo's mail: they choose a password, and Forgejo's root leads them to the editor, whose sign-in through Forgejo
+// has them set up a second factor first; beside their recovery key, the core's footer, which the image's buttons
+// follow, shows the editor's link on, and one click on it closes the window the sign-in opened, with the editor
+// signed in and no second sign-in. Gives the link's words and language.
+export async function goOnFromRecoveryKey(context, link) {
+  const page = await context.newPage();
+  await page.goto(`${origin('admin')}/`);
+  await page.getByRole('button', { name: /Forgejo/ }).waitFor({ timeout: 60_000 });
+  await page.goto(link);
+  await page.locator('#password').fill(`A-colleague-chose-this-${Date.now()}`);
+  await page.locator('#password').press('Enter');
+  await page.waitForURL(`${origin('admin')}/`, { timeout: 30_000 }).catch(async () => failed(`choosing a password led to ${page.url()}, not the editor: ${(await page.locator('body').innerText()).slice(0, 600)}`));
+  const button = page.getByRole('button', { name: /Forgejo/ });
+  await button.waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1000);
+  const [enrolling] = await Promise.all([context.waitForEvent('page'), button.click()]);
+  const security = `${origin('git')}/user/settings/security`;
+  await enrolling.waitForURL(security, { timeout: 30_000 }).catch(async () => failed(`the sign-in window went to ${enrolling.url()}, not to setting up a second factor`));
+  const goOn = enrolling.getByRole('link', { name: GO_ON });
+  if (await goOn.count() > 0) failed('the link on stood beside no recovery key, before a second factor was set up');
+  await enrolling.goto(`${security}/two_factor/enroll`);
+  const key = /Or enter the secret: ([A-Z2-7]+)/.exec(await enrolling.content())?.[1] ?? failed('Forgejo showed no key to enrol with');
+  await enrolling.locator('input[name=passcode]').fill(totpAt(key, await forgejoNow()));
+  await enrolling.locator('input[name=passcode]').press('Enter');
+  await enrolling.waitForURL(security, { timeout: 30_000 });
+  if (!/single-use recovery key \([^)]+\)/i.test(await enrolling.locator('body').innerText())) failed(`Forgejo showed no recovery key: ${(await enrolling.locator('body').innerText()).slice(0, 600)}`);
+  await goOn.waitFor({ timeout: 30_000 }).catch(() => failed(`no link "${GO_ON}" beside the recovery key`));
+  const lang = await goOn.getAttribute('lang');
+  await enrolling.waitForTimeout(2000);
+  if (enrolling.isClosed()) failed('the sign-in window closed before the link on was clicked');
+  await Promise.all([
+    enrolling.waitForEvent('close', { timeout: 120_000 }).catch(() => failed(`the link on left the sign-in window open at ${enrolling.url()}`)),
+    goOn.click(),
+  ]);
+  await page.getByText('Articles').first().waitFor({ timeout: 60_000 });
+  if (await page.getByRole('button', { name: 'Cancel' }).count() > 0) failed('the editor still offered a sign-in to cancel');
+  return { words: GO_ON, lang };
 }
 
 // A share link to the demo's draft, made by whoever is signed in on `page` in the draft's form, and followed in
@@ -750,24 +794,28 @@ export async function scheduledPosts(name, page) {
 export async function codeOf(name, who, { after } = {}) {
   const file = who.user === person('Admin').user ? '/state/account-totp' : `/state/people/${who.user}-totp`;
   const key = docker('exec', name, 'cat', file).trim();
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const bits = [...key].map((c) => alphabet.indexOf(c).toString(2).padStart(5, '0')).join('');
-  const secret = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
-  const at = (moment) => {
-    const counter = Buffer.alloc(8);
-    counter.writeBigUInt64BE(BigInt(Math.floor(moment / 30000)));
-    const digest = createHmac('sha1', secret).update(counter).digest();
-    const offset = digest[digest.length - 1] & 15;
-    return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
-  };
-  const forgejo = async () => Date.parse((await fetch(`${origin('git')}/api/healthz`)).headers.get('date')) + 500;
-  let code = at(await forgejo());
+  let code = totpAt(key, await forgejoNow());
   while (code === after) {
     await pause(1000);
-    code = at(await forgejo());
+    code = totpAt(key, await forgejoNow());
   }
   return code;
 }
+
+// A time-based one-time code (RFC 6238: HMAC-SHA-1, six digits) from a key in base32, at `moment`.
+function totpAt(key, moment) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...key].map((c) => alphabet.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const secret = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(moment / 30000)));
+  const digest = createHmac('sha1', secret).update(counter).digest();
+  const offset = digest[digest.length - 1] & 15;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+
+// Forgejo's own time, from the Date header of its answer.
+const forgejoNow = async () => Date.parse((await fetch(`${origin('git')}/api/healthz`)).headers.get('date')) + 500;
 
 // What a Reviewer may not do, tried where the editor cannot stop it: write to the source repository through
 // Forgejo's own API, with the Reviewer's password and a fresh second-factor code. Forgejo must refuse with 403;
