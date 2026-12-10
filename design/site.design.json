@@ -2569,7 +2569,7 @@
     "easing": {
       "standard": "cubic-bezier(0.2, 0, 0, 1)"
     },
-    "generator-version": "0.30.0",
+    "generator-version": "0.31.0",
     "recipes-version": 1,
     "contrast-check": {
       "status": "passed",
