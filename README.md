@@ -13,10 +13,10 @@ Konzilo is a core for websites whose editors write Markdown, in an editor in the
 With a container engine running (see [What it needs](#what-it-needs)), paste this into a terminal:
 
 ```
-docker run --rm -p 127.0.0.1:8080-8083:8080-8083 ghcr.io/konzilo/konzilo-demo
+docker run --rm -p 127.0.0.1:8080-8084:8080-8084 ghcr.io/konzilo/konzilo-demo
 ```
 
-With Podman or nerdctl, the first word is `podman` or `nerdctl`; the rest is the same. The first time, the image is downloaded, about 580 MB. A few seconds after it starts, it prints these four addresses:
+With Podman or nerdctl, the first word is `podman` or `nerdctl`; the rest is the same. The first time, the image is downloaded, about 580 MB. A few seconds after it starts, it prints these five addresses:
 
 | Address | What is there |
 |---|---|
@@ -24,10 +24,11 @@ With Podman or nerdctl, the first word is `podman` or `nerdctl`; the rest is the
 | http://localhost:8081 | The editor, where the site's people write, schedule and publish |
 | http://localhost:8083 | The live preview: the site with everything that is saved, published or not |
 | http://localhost:8082 | Forgejo, where you sign in; the editor and the live preview take you there |
+| http://localhost:8084 | The mailbox, where every mail the demo sends lands |
 
 The site has three people, one in each of Konzilo's roles: Ada Lindholm, the Admin, who may also change the site's settings, menus and legal pages; Edvin Hale, the Editor; and Rosa Quinlan, the Reviewer, who reads the live preview and changes nothing. To sign in, open the editor and choose to sign in with Forgejo. Forgejo's sign-in page shows each person's user name and password, with a button for each that fills in the form, and the next page has a button that fills in the person's code from their authenticator. You send each form yourself. The Reviewer signs in at the live preview, since the editor is not for Reviewers. The live preview shows a draft article that the website leaves out, and, at a later moment chosen in its toolbar, the article scheduled for then.
 
-The demo sends no mail. What it would send is written to a log instead: Forgejo's, such as the link to choose a password that a colleague the Admin adds on the editor's *Users* page gets, and the site's own, such as a form's submission. `docker ps` names the container, and `docker exec <name> cat /tmp/konzilo-logs/forgejo.log` reads Forgejo's log, and `editors.log` in the same folder the site's.
+The demo sends no mail out of your computer. Every mail it sends lands in its mailbox, Mailpit, whose page shows each one: a form sent on the website, such as *Contact us*, mailed to the form's recipient, an invented address at `example.com`; a personal share link; and Forgejo's mail, such as the link to choose a password that a colleague the Admin adds on the editor's *Users* page gets. The editor's *Mail* page starts with the site's mail going there, and both it and the *Users* page link to the mailbox. Like everything else, the mail is gone when the demo stops.
 
 Press Ctrl+C in the terminal to stop it. Nothing is kept: whatever you changed is gone when it stops, and the next start begins where the image began.
 
@@ -38,21 +39,21 @@ The command downloads the image only the first time, and after that starts the c
 - **A container engine** that runs Linux containers, running. The demo was tried with Docker Desktop on a Mac with Apple silicon, for both architectures, the one for Intel and AMD processors emulated, and with rootless Podman and with nerdctl, each run inside a Linux container on that Mac. It was not tried on Windows, nor with Docker Engine on Linux, OrbStack, Colima or Rancher Desktop.
 - **Memory:** about 0.4 GB once it has started, and about 2.7 GB while the live preview is open and a save is being built. Give the engine 4 GB. Held to 2 GB, the demo starts and runs, but a save built while the live preview was open has needed more: the preview was stopped for lack of memory, and the demo with it.
 - **An architecture** it is built for: `linux/arm64`, such as Apple silicon, or `linux/amd64`, such as Intel and AMD processors. The engine fetches the one that fits.
-- **The ports 8080 to 8083** on your own computer. The command publishes them on `127.0.0.1` alone, so that nothing else on your network reaches the demo, whose passwords everyone knows.
+- **The ports 8080 to 8084** on your own computer. The command publishes them on `127.0.0.1` alone, so that nothing else on your network reaches the demo, whose passwords everyone knows.
 
 ## When the ports are taken
 
-The demo needs the ports 8080 to 8083 on your computer, with the same numbers inside the container, since the sign-in and the editor name them. If another program, or another copy of the demo, uses one of them, the command stops at once with a message such as `port is already allocated` or `address already in use`. Find what holds the port, and stop it:
+The demo needs the ports 8080 to 8084 on your computer, with the same numbers inside the container, since the sign-in, the editor and the mailbox name them. If another program, or another copy of the demo, uses one of them, the command stops at once with a message such as `port is already allocated` or `address already in use`. Find what holds the port, and stop it:
 
-- **macOS and Linux:** `lsof -nP -iTCP:8080-8083 -sTCP:LISTEN` names the program. If it names Docker (`com.docker` on a Mac), a container holds the port.
-- **Windows, in PowerShell:** `Get-NetTCPConnection -LocalPort 8080,8081,8082,8083 -State Listen` gives the program's process ID, and `Get-Process -Id <the ID>` its name.
+- **macOS and Linux:** `lsof -nP -iTCP:8080-8084 -sTCP:LISTEN` names the program. If it names Docker (`com.docker` on a Mac), a container holds the port.
+- **Windows, in PowerShell:** `Get-NetTCPConnection -LocalPort 8080,8081,8082,8083,8084 -State Listen` gives the program's process ID, and `Get-Process -Id <the ID>` its name.
 - **A container:** `docker ps --filter publish=8080` names it, and `docker stop <name>` stops it. A copy of the demo stops with Ctrl+C in its own terminal.
 
 On Windows, the system may reserve a range of ports that holds them. `netsh int ipv4 show excludedportrange protocol=tcp` lists the ranges; stopping and starting the service that reserves them, with `net stop winnat` and `net start winnat` in a terminal run as administrator, usually frees them.
 
 ## What the image holds
 
-The image holds the site and its demo content, [Konzilo](https://github.com/konzilo/konzilo) and its editor, Forgejo, Caddy and Typesense, on Node.js and Debian, each under its own licence. In the image, `/usr/share/doc/konzilo-demo/NOTICES.md` names every part, its version, its licence and where its maker publishes its source at that version, with the licence texts beside it; Typesense's program is stripped of its debugging symbols, as the notices say. To read them:
+The image holds the site and its demo content, [Konzilo](https://github.com/konzilo/konzilo) and its editor, Forgejo, Caddy, Typesense and Mailpit, on Node.js and Debian, each under its own licence. In the image, `/usr/share/doc/konzilo-demo/NOTICES.md` names every part, its version, its licence and where its maker publishes its source at that version, with the licence texts beside it; Typesense's program is stripped of its debugging symbols, as the notices say. To read them:
 
 ```
 docker run --rm --entrypoint cat ghcr.io/konzilo/konzilo-demo /usr/share/doc/konzilo-demo/NOTICES.md

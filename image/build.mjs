@@ -38,7 +38,7 @@ export const DEFAULT_BUILDER = process.env.KONZILO_DEMO_BUILDER ?? 'kdemo-img-bu
 // the image's labels say the same (Dockerfile).
 const ANNOTATIONS = {
   'org.opencontainers.image.title': 'Konzilo Demo',
-  'org.opencontainers.image.description': 'A demonstration website on Konzilo, for the fictional Ampfield Energy, with its editor, live preview and Forgejo, in one image.',
+  'org.opencontainers.image.description': 'A demonstration website on Konzilo, for the fictional Ampfield Energy, with its editor, live preview, Forgejo and mailbox, in one image.',
   'org.opencontainers.image.source': 'https://github.com/konzilo/konzilo-demo',
   'org.opencontainers.image.licenses': 'AGPL-3.0-or-later',
 };
@@ -59,7 +59,7 @@ const BOTH = 'linux/amd64,linux/arm64';
 export function versionsOf(core) {
   const text = execFileSync('sh', [join(core, 'scripts/versions')], { encoding: 'utf8' });
   const pins = Object.fromEntries(text.trim().split('\n').map((line) => line.split('=')));
-  const wanted = ['NODE_RELEASE', 'NODE_DIGEST', 'FORGEJO', 'FORGEJO_DIGEST', 'CADDY', 'CADDY_DIGEST', 'TYPESENSE', 'TYPESENSE_DIGEST'];
+  const wanted = ['NODE_RELEASE', 'NODE_DIGEST', 'FORGEJO', 'FORGEJO_DIGEST', 'CADDY', 'CADDY_DIGEST', 'TYPESENSE', 'TYPESENSE_DIGEST', 'MAILPIT', 'MAILPIT_DIGEST'];
   const missing = wanted.filter((key) => !pins[key]);
   if (missing.length > 0) throw new Error(`the core's versions.env pins no ${missing.join(', ')}`);
   return Object.fromEntries(wanted.map((key) => [key, pins[key]]));

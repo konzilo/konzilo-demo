@@ -16,7 +16,7 @@ A public container image, and one command that the user pastes into a shell, aft
 
 - The command works on Linux, Mac and Windows, on Intel/AMD and ARM processors.
 - All the user needs is an installed and running container engine that runs OCI images, such as Docker Desktop, Docker Engine, OrbStack, Colima, Rancher Desktop or Podman.
-- The command is the same in bash, zsh, PowerShell and cmd. Only its first word may differ: `docker`, `podman` or `nerdctl`: `docker run --rm -p 127.0.0.1:8080-8083:8080-8083 ghcr.io/konzilo/konzilo-demo`.
+- The command is the same in bash, zsh, PowerShell and cmd. Only its first word may differ: `docker`, `podman` or `nerdctl`: `docker run --rm -p 127.0.0.1:8080-8084:8080-8084 ghcr.io/konzilo/konzilo-demo`.
 - No login, configuration or further installation is needed.
 - When the site is ready, its address is printed in the terminal.
 
@@ -42,7 +42,7 @@ The work will find problems, shortcomings and bugs in Konzilo and Konzilo Design
 - **Pictures of people** are made by an image model, through Codex, from the stock photograph that was chosen: much the same picture, with an invented person's face. No real person stands for an invented one.
 - **Other pictures** are searched for with the keys to the picture services. Where no free photograph shows what a page wants, the picture is generated in the same way, and its credit says so. Show picture changes afterwards, on a contact sheet.
 - **Signing in to the editor** is exactly as Konzilo has it, second factor and all. The demo has three people, one in each role: Admin, Editor and Reviewer. Buttons on the sign-in pages may fill in a chosen person's details with a script, and do nothing more; the visitor signs in with the form itself.
-- **The command** publishes four fixed ports, one for each of Konzilo's origins, to the user's own computer alone: `docker run --rm -p 127.0.0.1:8080-8083:8080-8083 ghcr.io/konzilo/konzilo-demo`. Every copy of the image holds the same passwords, and the sign-in pages show them, so the demo is not opened to the network the computer is on.
+- **The command** publishes five fixed ports, one for each of Konzilo's four origins and one for the local mailbox's page, where every mail the demo sends lands (`konzilo/konzilo-demo#14`), to the user's own computer alone: `docker run --rm -p 127.0.0.1:8080-8084:8080-8084 ghcr.io/konzilo/konzilo-demo`. Every copy of the image holds the same passwords, and the sign-in pages show them, so the demo is not opened to the network the computer is on.
 - **Releases** of Konzilo and Konzilo Design may be made when the demo needs them and their own gates pass.
 - **A possibly better solution** gets an issue as its feature request, and a pull request with code only where the change is small.
 - **Statistics and video:** one article embeds a video, so that the consent placeholder shows. The site counts no visits, and its policies say nothing of Matomo.

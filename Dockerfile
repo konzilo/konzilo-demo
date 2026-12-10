@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 #
-# Konzilo Demo in one image: Ampfield Energy's website on Konzilo, with Forgejo, Caddy and Typesense, run by a
-# small supervisor, and started by
+# Konzilo Demo in one image: Ampfield Energy's website on Konzilo, with Forgejo, Caddy, Typesense and the local
+# mailbox, Mailpit, run by a small supervisor, and started by
 #
-#   docker run --rm -p 127.0.0.1:8080-8083:8080-8083 ghcr.io/konzilo/konzilo-demo
+#   docker run --rm -p 127.0.0.1:8080-8084:8080-8084 ghcr.io/konzilo/konzilo-demo
 #
 # Build it with `npm run image:build`, never with `docker build` alone: image/build.mjs builds on a builder of its
 # own and passes the core's source at the tag of the version the site pins as the named context `core`, this
@@ -23,6 +23,8 @@ ARG CADDY
 ARG CADDY_DIGEST
 ARG TYPESENSE
 ARG TYPESENSE_DIGEST
+ARG MAILPIT
+ARG MAILPIT_DIGEST
 
 # The vendors' programs, by the core's pinned digests: for the target, and for the build machine, which runs
 # them in `prepare`. Forgejo comes from data.forgejo.org, which serves the same digest as the core's
@@ -30,9 +32,11 @@ ARG TYPESENSE_DIGEST
 FROM data.forgejo.org/forgejo/forgejo:${FORGEJO}-rootless@sha256:${FORGEJO_DIGEST} AS forgejo
 FROM caddy:${CADDY}-alpine@sha256:${CADDY_DIGEST} AS caddy
 FROM typesense/typesense:${TYPESENSE}@sha256:${TYPESENSE_DIGEST} AS typesense
+FROM axllent/mailpit:${MAILPIT}@sha256:${MAILPIT_DIGEST} AS mailpit
 FROM --platform=$BUILDPLATFORM data.forgejo.org/forgejo/forgejo:${FORGEJO}-rootless@sha256:${FORGEJO_DIGEST} AS forgejo-here
 FROM --platform=$BUILDPLATFORM caddy:${CADDY}-alpine@sha256:${CADDY_DIGEST} AS caddy-here
 FROM --platform=$BUILDPLATFORM typesense/typesense:${TYPESENSE}@sha256:${TYPESENSE_DIGEST} AS typesense-here
+FROM --platform=$BUILDPLATFORM axllent/mailpit:${MAILPIT}@sha256:${MAILPIT_DIGEST} AS mailpit-here
 
 # Node on the build machine's architecture, for every stage that makes something.
 FROM --platform=$BUILDPLATFORM node:${NODE_RELEASE}-bookworm-slim@sha256:${NODE_DIGEST} AS node-here
@@ -110,14 +114,16 @@ COPY --from=image base.sh /tmp/base.sh
 RUN sh /tmp/base.sh && rm /tmp/base.sh
 
 # What a first start of Compose does, done once, here, on the build machine's own architecture: Forgejo's
-# setup, the seed with the demo's three people, the sign-in pages' buttons, the builder's first build with
-# the search index, and the preview's copy of the site. It needs the network, for npm. Its passwords are
+# setup, the seed with the demo's three people, with the mailbox taking what Forgejo mails meanwhile, the forms'
+# recipients, the sign-in pages' buttons, the builder's first build with the search index, and the preview's copy
+# of the site. It needs the network, for npm. Its passwords are
 # written to a tmpfs, never into a layer; the people's are in image/runtime/people.json and shown on the
 # sign-in pages, and the instance's is made at random and kept nowhere.
 FROM base-here AS prepare
 COPY --from=forgejo-here /app/gitea/gitea /usr/local/bin/forgejo
 COPY --from=caddy-here /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=typesense-here /opt/typesense-server /usr/local/bin/typesense-server
+COPY --from=mailpit-here /mailpit /usr/local/bin/mailpit
 COPY --from=core-here /konzilo /konzilo
 COPY --from=site /site /site
 # Only what the preparation runs, so that a change to the supervisor does not prepare again. It reads the demo
@@ -163,11 +169,17 @@ RUN if [ "$TARGETARCH" != "$BUILDARCH" ]; then \
 
 # The licence and notice files of each Go module Caddy is built from, at the version its build-info names, read
 # from the module's source at the Go module proxy; a stage of its own, so that it is fetched again only when
-# Caddy changes.
+# Caddy changes. Mailpit's likewise, by the build information its program holds, with its own licence and its list
+# of the JavaScript packages its page bundles, from its source at its tag.
 FROM node-here AS caddy-modules
 COPY --from=caddy-here /usr/bin/caddy /in/caddy
 COPY --from=image notices/caddy-modules.mjs /notices/caddy-modules.mjs
 RUN node /notices/caddy-modules.mjs /in/caddy /out
+
+FROM node-here AS mailpit-modules
+COPY --from=mailpit-here /mailpit /in/mailpit
+COPY --from=image notices/caddy-modules.mjs notices/mailpit.mjs /notices/
+RUN node /notices/mailpit.mjs /in/mailpit /out
 
 # The notices: what the image owes for every part it holds, gathered from the parts themselves, with each
 # license text and the address of each part's source at the version the image holds, into one folder. It
@@ -180,6 +192,7 @@ COPY --from=strip /out/typesense-strip.json /in/typesense-strip.json
 COPY --from=forgejo-here /app/gitea/gitea /in/forgejo
 COPY --from=caddy-here /usr/bin/caddy /in/caddy
 COPY --from=caddy-modules /out /in/caddy-modules
+COPY --from=mailpit-modules /out /in/mailpit
 COPY --from=base /var/lib/dpkg/status /in/dpkg-status
 COPY --from=base /usr/share/doc /in/doc
 COPY --from=base /usr/local/LICENSE /in/node-LICENSE
@@ -210,24 +223,25 @@ FROM base
 COPY --from=forgejo /app/gitea/gitea /usr/local/bin/forgejo
 COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=strip /out/typesense-server /usr/local/bin/typesense-server
+COPY --from=mailpit /mailpit /usr/local/bin/mailpit
 COPY --from=core-target /konzilo /konzilo
 COPY --from=editor /editor /srv/admin
 COPY --from=site --exclude=demo-content /site /site
 COPY --from=image runtime /konzilo-demo
-COPY --from=image notices/walk.mjs notices/check.mjs notices/caddy-modules.mjs /konzilo-demo/notices/
+COPY --from=image notices/walk.mjs notices/check.mjs notices/caddy-modules.mjs notices/mailpit.mjs /konzilo-demo/notices/
 COPY --from=assemble /out/ /
 COPY --from=notices /usr/share/doc/konzilo-demo /usr/share/doc/konzilo-demo
 COPY --from=release /out/release.json /konzilo-demo/release.json
 USER node
 WORKDIR /
-EXPOSE 8080 8081 8082 8083
+EXPOSE 8080 8081 8082 8083 8084
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["tini", "--", "node", "/konzilo-demo/supervisor.mjs"]
 ARG IMAGE_VERSION
 ARG IMAGE_CREATED
 ARG IMAGE_REVISION
 LABEL org.opencontainers.image.title="Konzilo Demo" \
-	org.opencontainers.image.description="A demonstration website on Konzilo, for the fictional Ampfield Energy, with its editor, live preview and Forgejo, in one image." \
+	org.opencontainers.image.description="A demonstration website on Konzilo, for the fictional Ampfield Energy, with its editor, live preview, Forgejo and mailbox, in one image." \
 	org.opencontainers.image.source="https://github.com/konzilo/konzilo-demo" \
 	org.opencontainers.image.url="https://github.com/konzilo/konzilo-demo" \
 	org.opencontainers.image.vendor="Kntnt Sweden AB" \

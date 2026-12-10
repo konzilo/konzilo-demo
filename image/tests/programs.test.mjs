@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 
-import { environmentOf, PROGRAMS, searchCheck, SOURCES_READY, START } from '../runtime/programs.mjs';
+import { environmentOf, FORM_RECIPIENTS, MAIL_PORT, PROGRAMS, searchCheck, SOURCES_READY, START } from '../runtime/programs.mjs';
 
 let answer = () => {};
 const server = createServer((request, response) => answer(request, response));
@@ -96,5 +96,56 @@ describe('the start', () => {
 
   test('has the builder ask each video\'s service, as the core\'s Compose does by default', () => {
     assert.equal(environmentOf(PROGRAMS.builder, {}).KONZILO_VIDEO_SERVICES, 'on');
+  });
+
+  test('runs the local mailbox from the start, its page at the fifth port and its SMTP port on the loopback alone', () => {
+    assert.equal(MAIL_PORT, 8084);
+    assert.ok(START[0].includes('mailbox'), 'it starts with the first stage, before anything that mails');
+    assert.deepEqual(PROGRAMS.mailbox.command, ['mailpit', '--listen', '0.0.0.0:8084', '--smtp', '127.0.0.1:1025']);
+    assert.equal(PROGRAMS.mailbox.environment.MP_DISABLE_VERSION_CHECK, 'true');
+    assert.notEqual(PROGRAMS.mailbox.background, true, 'the ready line waits for it');
+  });
+
+  test('has the editors\' service and Forgejo mail the local mailbox, as a local copy\'s .env has it, and no mail written to a log', () => {
+    const editors = environmentOf(PROGRAMS.editors, {});
+    assert.equal(editors.KONZILO_LOCAL_MAILBOX, 'http://localhost:8084');
+    assert.equal(editors.KONZILO_FORGEJO_SMTP_ADDR, 'mailbox');
+    assert.equal(editors.KONZILO_FORGEJO_SMTP_PORT, '1025');
+    assert.equal(editors.KONZILO_FORGEJO_MAIL, 'true');
+    assert.equal(editors.KONZILO_FORGEJO_MAIL_PROTOCOL, 'smtp');
+    assert.equal('KONZILO_MAIL_TO_LOG' in editors, false);
+    assert.deepEqual(PROGRAMS.editors.command.slice(0, 2), ['node', '--import']);
+    assert.match(PROGRAMS.editors.command[2], /\/mailbox-host\.mjs$/);
+  });
+
+  test('gives each form the site description declares a fictional recipient at example.com', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { forms } = JSON.parse(await readFile(new URL('../../site-description.json', import.meta.url), 'utf8'));
+    assert.deepEqual(Object.keys(FORM_RECIPIENTS).sort(), Object.keys(forms).sort());
+    for (const address of Object.values(FORM_RECIPIENTS)) assert.match(address, /^[a-z-]+@example\.com$/);
+  });
+});
+
+describe('the mailbox\'s name', () => {
+  test('has the service\'s lookups find `mailbox` on the loopback, and every other name as before', async () => {
+    const dns = (await import('node:dns')).default;
+    await import('../runtime/mailbox-host.mjs');
+    const found = await new Promise((resolve, reject) => dns.lookup('mailbox', { family: 4 }, (error, address) => (error ? reject(error) : resolve(address))));
+    assert.equal(found, '127.0.0.1');
+    assert.equal((await dns.promises.lookup('mailbox', { family: 4 })).address, '127.0.0.1');
+    assert.equal((await dns.promises.lookup('localhost', { family: 4 })).address, '127.0.0.1');
+    const { connect, createServer } = await import('node:net');
+    const server = createServer((socket) => socket.end('220 here\r\n'));
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const greeting = await new Promise((resolve, reject) => {
+        const socket = connect({ host: 'mailbox', port: server.address().port });
+        socket.on('data', (data) => resolve(String(data)));
+        socket.on('error', reject);
+      });
+      assert.equal(greeting, '220 here\r\n');
+    } finally {
+      server.close();
+    }
   });
 });

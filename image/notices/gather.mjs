@@ -21,7 +21,9 @@
 // The inputs are what the Dockerfile puts in <inputs>: the core's source (konzilo/), the editor's files with
 // their notices (editor/), the vendors' programs (forgejo, caddy,
 // typesense-server, each the build machine's, which say the same versions as the target's), the licence files of
-// the Go modules Caddy is built from (caddy-modules/, by caddy-modules.mjs), what was done to Typesense
+// the Go modules Caddy is built from (caddy-modules/, by caddy-modules.mjs), what the notices need of Mailpit
+// (mailpit/, by mailpit.mjs: its version, licence, Go modules and the JavaScript packages its page bundles), what was
+// done to Typesense
 // (typesense-strip.json), the target's dpkg status, /usr/share/doc and /opt (dpkg-status, doc/, opt/),
 // Node's license (node-LICENSE), the core's and the site's installed packages (core-node-modules/,
 // site-node-modules/), Node's own (node-lib-node-modules/), the site (site/) and its pictures' credits
@@ -87,6 +89,11 @@ const typesenseVersion = /^Typesense (\d+\.\d+(?:\.\d+)?)\b/m.exec(`${typesenseS
 if (!typesenseVersion) throw new Error('gather: Typesense does not say its version');
 const typesenseTag = `v${typesenseVersion}`;
 const strip = JSON.parse(readFileSync(at('typesense-strip.json'), 'utf8'));
+// Mailpit's, as mailpit.mjs read them from its program and its source at its tag.
+const mailpit = JSON.parse(readFileSync(at('mailpit', 'mailpit.json'), 'utf8'));
+const mailpitModules = JSON.parse(readFileSync(at('mailpit', 'modules', 'modules.json'), 'utf8'));
+const mailpitModulesWithout = mailpitModules.filter((one) => one.texts.length === 0);
+const mailpitPackages = JSON.parse(readFileSync(at('mailpit', 'ui-packages.json'), 'utf8'));
 
 // Forgejo's own list of the Go modules and JavaScript packages it is built from, with their licenses, which it
 // serves at /assets/licenses.txt.
@@ -270,6 +277,16 @@ const parts = [
     source: `https://github.com/caddyserver/caddy/tree/${caddyVersion}`,
     texts: [apache, writeText('caddy', 'build-info.txt', `${caddyInfo}\n`), copyTree(at('caddy-modules'), 'caddy/modules')],
     note: `The program from Caddy's Alpine image by the core's pinned digest, unchanged. build-info.txt names the ${caddyModules.length} Go modules it is built from, each at its version, by \`caddy build-info\`; licenses/caddy/modules/<module>@<version>/ holds each one's licence and notice files, from its source at that version as the Go module proxy serves it, and modules.json lists them.${caddyModulesWithout.length > 0 ? ` These have no licence file at their root: ${caddyModulesWithout.map((one) => `${one.module}@${one.version}`).join(', ')}.` : ''}`,
+  },
+  {
+    name: 'Mailpit',
+    version: mailpit.version,
+    license: 'MIT, with the Go modules it is built from and the JavaScript packages its page bundles under their own licenses',
+    copyleft: false,
+    where: ['/usr/local/bin/mailpit'],
+    source: `https://github.com/axllent/mailpit/tree/${mailpit.tag}`,
+    texts: [copy(at('mailpit', 'LICENSE'), 'mailpit', 'LICENSE'), copy(at('mailpit', 'build-info.txt'), 'mailpit'), copyTree(at('mailpit', 'modules'), 'mailpit/modules'), copy(at('mailpit', 'ui-packages.json'), 'mailpit')],
+    note: `The local mailbox, the program from Mailpit's image by the core's pinned digest, unchanged; its build information names its version as ${mailpit.version}, built with ${mailpit.go}. build-info.txt names the ${mailpitModules.length} Go modules it is built from, each at its version, read from the program; licenses/mailpit/modules/<module>@<version>/ holds each one's licence and notice files, from its source at that version as the Go module proxy serves it, and modules.json lists them.${mailpitModulesWithout.length > 0 ? ` These have no licence file at their root: ${mailpitModulesWithout.map((one) => `${one.module}@${one.version}`).join(', ')}.` : ''} Its page bundles ${mailpitPackages.length} JavaScript packages, among them Vue, Bootstrap, DOMPurify and highlight.js, which ui-packages.json names, each with its version and the license it declares, from Mailpit's package-lock.json at ${mailpit.tag}; the program holds their license comments in its page's scripts.`,
   },
   {
     name: 'Typesense',

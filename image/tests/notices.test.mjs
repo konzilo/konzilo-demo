@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
-import { escaped, modulesOf } from '../notices/caddy-modules.mjs';
+import { buildInfoIn, escaped, modulesOf } from '../notices/caddy-modules.mjs';
+import { packagesOf, versionOf } from '../notices/mailpit.mjs';
 import { debianLicensesIn, debianPackagesIn, licenseOf, npmPackagesIn, unsourced } from '../notices/walk.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'notices-test-'));
@@ -86,5 +87,40 @@ describe('the notices', () => {
       { path: 'github.com/New/one', version: 'v1.0.1', replaces: 'github.com/Old/one' },
     ]);
     assert.equal(escaped('github.com/BurntSushi/toml'), 'github.com/!burnt!sushi/toml');
+  });
+
+  test('read a Go program\'s build information from the program itself, as Go 1.18 and later write it', () => {
+    const info = 'path\tgithub.com/axllent/mailpit\nmod\tgithub.com/axllent/mailpit\tv1.34.1+dirty\t\ndep\tgithub.com/PuerkitoBio/goquery\tv1.14.0\th1:A=\n';
+    const varint = (value) => {
+      const bytes = [];
+      for (; value >= 0x80; value = Math.floor(value / 128)) bytes.push((value & 0x7f) | 0x80);
+      return Buffer.from([...bytes, value]);
+    };
+    const string = (text) => Buffer.concat([varint(Buffer.byteLength(text)), Buffer.from(text)]);
+    const sentinel = Buffer.alloc(16, 0x30);
+    const wrapped = Buffer.concat([sentinel, Buffer.from(info), Buffer.from('\n'), sentinel.subarray(1)]).toString('latin1');
+    const header = Buffer.concat([Buffer.from('\xff Go buildinf:', 'latin1'), Buffer.from([8, 2]), Buffer.alloc(16)]);
+    const program = Buffer.concat([Buffer.from('ELF and code before it'), header, string('go1.27.4'), string(wrapped), Buffer.from('code after it')]);
+    const read = buildInfoIn(program);
+    assert.equal(read.go, 'go1.27.4');
+    assert.deepEqual(modulesOf(read.info), [{ path: 'github.com/PuerkitoBio/goquery', version: 'v1.14.0' }]);
+    assert.deepEqual(versionOf(read.info), { version: 'v1.34.1+dirty', tag: 'v1.34.1' });
+    assert.throws(() => buildInfoIn(Buffer.from('no build information here')), /no Go build information/);
+  });
+
+  test('list the JavaScript packages a package-lock.json installs for use, not for development', () => {
+    const lock = { packages: {
+      '': { name: 'mailpit', dependencies: { vue: '^3' } },
+      'node_modules/vue': { version: '3.5.0', license: 'MIT' },
+      'node_modules/@vue/shared': { version: '3.5.0', license: 'MIT' },
+      'node_modules/esbuild': { version: '0.28.0', license: 'MIT', dev: true },
+      'node_modules/fsevents': { version: '2.3.3', license: 'MIT', devOptional: true },
+      'node_modules/a/node_modules/dompurify': { version: '3.5.0', license: '(MPL-2.0 OR Apache-2.0)' },
+    } };
+    assert.deepEqual(packagesOf(lock), [
+      { name: '@vue/shared', version: '3.5.0', license: 'MIT' },
+      { name: 'dompurify', version: '3.5.0', license: '(MPL-2.0 OR Apache-2.0)' },
+      { name: 'vue', version: '3.5.0', license: 'MIT' },
+    ]);
   });
 });

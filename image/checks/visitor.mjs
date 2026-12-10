@@ -21,13 +21,17 @@
 // "Published with"; the Editor's save of a Swedish translation, timed too; every host refusing a foreign name with 421, and the visitors' service taking a policy's violation
 // report and refusing a consent record it cannot read, and the web server logging an address not found where the
 // editors' service folds it from, and the admin host serving the body field's styles and refusing the list of
-// titles, the people with a role and where the migration steps stand to one not signed in, Forgejo's root leading on to the editor, and a share
+// titles, the people with a role and where the migration steps stand to one not signed in, the public site's /admin
+// leading to the editor with 302 at its root and under each language's prefix, Forgejo's root leading on to the editor, and a share
 // link's address on the preview's host answered by the editors' service, the content repository's LFS let through to
 // Forgejo; the site's own redirect rule, the landing page in each language kept from search engines, its sitemap and its
 // search, and
 // the document the seed made an entry of the document library, served with its own headers and linked from the
-// landing page with its type and size; the Admin's Users page listing the three
-// people and adding a colleague, whose mail Forgejo writes to its log, and who, once they have chosen a password and
+// landing page with its type and size; the local mailbox's page at 8084, its SMTP port on the container's loopback
+// alone and nothing else listening beyond it but the five published ports; the contact form sent by a visitor, its
+// mail in the mailbox to the form's fictional recipient, and the Admin's Mail page linking to the mailbox; the
+// Admin's Users page listing the three people, linking to the mailbox, and adding a colleague, whose mail Forgejo
+// sends to the mailbox, and who, once they have chosen a password and
 // set up a second factor in the editor's sign-in window, goes on to the editor by the link beside the recovery key; a search that finds nothing, searched twice,
 // written to the web server's log of searches and listed as searched twice on the Admin's Searches without results
 // page, where "battery", which finds results, is not; the Editor's share link to the draft in each language, read
@@ -35,12 +39,12 @@
 // draft there, its link to the document with its type and size, which the public site, its list, its feed and its
 // search leave out, refused by the editor, and
 // refused by Forgejo when writing to the source through its API; the memory idle and with the preview and a build running; Ctrl-C, timed; and a start in which a
-// program dies, which the supervisor must name and stop at. The ports 8080-8083 must be free.
+// program dies, which the supervisor must name and stop at. The ports 8080-8084 must be free.
 
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, docker, draftDocumentLinks, draftPosts, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
+import { addColleague, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -103,13 +107,13 @@ function printedLines(printed) {
   const bad = lines.filter((line) => !/^[\x20-\x7e]*$/.test(line));
   if (bad.length > 0) fail(`it printed lines that are not plain ASCII:\n${bad.join('\n')}`);
   if (!/^Konzilo Demo \S+, built \d{4}-\d{2}-\d{2}, on Konzilo \S+\.$/m.test(printed)) fail(`it did not name its version and day:\n${printed}`);
-  for (const port of [8080, 8081, 8082, 8083]) if (!printed.includes(`http://localhost:${port}`)) fail(`it did not print http://localhost:${port}`);
+  for (const port of [8080, 8081, 8082, 8083, 8084]) if (!printed.includes(`http://localhost:${port}`)) fail(`it did not print http://localhost:${port}`);
   for (const role of ['Admin', 'Editor', 'Reviewer']) if (!printed.includes(person(role).password)) fail(`it did not print the ${role}'s password`);
 }
 
 // --- A run as a visitor, with everything the browser does.
 async function visit({ options = [], label, full = true }) {
-  say(`${label}: docker run --rm -p 127.0.0.1:8080-8083:8080-8083 ${options.join(' ')}${options.length ? ' ' : ''}${tag}`);
+  say(`${label}: docker run --rm -p 127.0.0.1:8080-8084:8080-8084 ${options.join(' ')}${options.length ? ' ' : ''}${tag}`);
   const run = await startImage({ tag, name: NAME, options });
   try {
     return await visiting(run, { label, full });
@@ -135,7 +139,10 @@ async function visiting(run, { label, full }) {
     installedNothing(NAME);
     say(`${label}: the first build after the start is done, and the start installed nothing; idle memory ${mib(result.idle)}`);
     result.answers = await hostsAndService(NAME);
-    say(`${label}: each host refused a foreign name with an empty 421, /_konzilo/violations took a report with ${result.answers.violations}, /_konzilo/consent refused an unreadable record with ${result.answers.consent}, the log of addresses not found holds ${result.answers.notFoundLogged}, the admin host serves the body field's styles, ${result.answers.bodyStyles} bytes, /_konzilo/titles, /_konzilo/users and /_konzilo/steps refused one not signed in with ${result.answers.titles}, ${result.answers.users} and ${result.answers.steps}, Forgejo's root led on to the editor with ${result.answers.forgejoRoot}, a share link's address with no cookie answered ${result.answers.share} from the editors' service, and the content repository's LFS answered ${result.answers.contentLfs} from Forgejo`);
+    say(`${label}: each host refused a foreign name with an empty 421, /_konzilo/violations took a report with ${result.answers.violations}, /_konzilo/consent refused an unreadable record with ${result.answers.consent}, the log of addresses not found holds ${result.answers.notFoundLogged}, the admin host serves the body field's styles, ${result.answers.bodyStyles} bytes, /_konzilo/titles, /_konzilo/users and /_konzilo/steps refused one not signed in with ${result.answers.titles}, ${result.answers.users} and ${result.answers.steps}, ${result.answers.adminPaths.join(', ')} led to the editor with 302 and no-store and /admin/anything/ answered ${result.answers.adminBelow}, Forgejo's root led on to the editor with ${result.answers.forgejoRoot}, a share link's address with no cookie answered ${result.answers.share} from the editors' service, and the content repository's LFS answered ${result.answers.contentLfs} from Forgejo`);
+
+    result.mailbox = await mailbox(NAME);
+    say(`${label}: the mailbox's page answers at http://localhost:8084, its SMTP port listens on the container's loopback alone, and nothing listens beyond the loopback but ${result.mailbox.beyond.join(', ')}`);
 
     result.redirectAndHidden = await redirectAndHidden(LANDING);
     say(`${label}: ${LANDING.from} answered ${result.redirectAndHidden.redirect}; ${LANDING.hidden} says noindex, is not in the sitemap, and a search for "${LANDING.words}" found ${result.redirectAndHidden.hits} results without it`);
@@ -165,8 +172,10 @@ async function visiting(run, { label, full }) {
       const adminSaved = await save(first.page, NAME, 300_000, 1);
       result.adminSaveSeconds = Number(adminSaved.seconds.toFixed(1));
       say(`${label}: the Admin's save was live at ${adminSaved.link} ${result.adminSaveSeconds} s after Save, with its release's policy`);
+      result.formMail = await formMail(await context(), first.page);
+      say(`${label}: a visitor sent the contact form, and its mail "${result.formMail.subject}" from ${result.formMail.from} landed in the mailbox, to ${result.formMail.recipient}, with no Admin's action; the Mail page links to the mailbox: "${result.formMail.mailPage}"`);
       result.users = await addColleague(first.page, NAME);
-      say(`${label}: the Users page lists ${result.users.listed.join(', ')}, each marked as the start puts back, and added ${result.users.colleague} as an Editor, whose mail "${result.users.subject}" Forgejo wrote to its log with a link that leads to choosing a password`);
+      say(`${label}: the Users page lists ${result.users.listed.join(', ')}, each marked as the start puts back, links to the mailbox, and added ${result.users.colleague} as an Editor, whose mail "${result.users.subject}" Forgejo sent to the mailbox with a link that leads to choosing a password`);
       result.goOn = await goOnFromRecoveryKey(await context(), result.users.link);
       say(`${label}: ${result.users.colleague} chose a password by the mail's link, set up a second factor in the editor's sign-in window, and beside the recovery key clicked "${result.goOn.words}" (${result.goOn.lang}), which closed the window with the editor signed in`);
       result.searchesWithoutResults = await searchesWithoutResults(first.page, NAME);

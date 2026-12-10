@@ -2,7 +2,7 @@
 // In the image: every part it holds is named in its notices, /usr/share/doc/konzilo-demo/. It looks at what the
 // image holds, not at what the notices say: every program in /usr/local/bin and every folder in /opt, every
 // Debian package dpkg has installed, every npm package in every tree of node_modules, every Go module the image's
-// Caddy is built from, and the folders of the image's own software; that each part under the GPL, the LGPL or the
+// Caddy and Mailpit are built from, and the folders of the image's own software; that each part under the GPL, the LGPL or the
 // AGPL, and each library or package such a part bundles, names where its maker publishes its source at the version
 // the image holds; and that each license text a part names is there. It prints what it found, and exits 1 at
 // anything not named.
@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'n
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
-import { modulesOf } from './caddy-modules.mjs';
+import { buildInfoIn, modulesOf } from './caddy-modules.mjs';
 import { debianPackagesIn, npmPackagesIn, unsourced } from './walk.mjs';
 
 const DOC = process.argv[2] ?? '/usr/share/doc/konzilo-demo';
@@ -93,16 +93,20 @@ for (const root of ['/konzilo', '/builder-work/site']) {
 problems.push(...unsourced({ parts, debian, bundled }));
 found.push(`${parts.filter((one) => one.copyleft).length} parts under a copyleft license, each with the address of its source`);
 
-// Every Go module the image's Caddy is built from, with its licence and notice files.
-const caddyListed = new Map(JSON.parse(readFileSync(join(DOC, 'licenses/caddy/modules/modules.json'), 'utf8')).map((one) => [`${one.module}@${one.version}`, one]));
-const caddyModules = modulesOf(execFileSync('/usr/local/bin/caddy', ['build-info'], { encoding: 'utf8' }));
-for (const { path, version } of caddyModules) {
-  const listed = caddyListed.get(`${path}@${version}`);
-  if (!listed) problems.push(`Caddy is built from ${path}@${version}, which the notices do not name`);
-  else if (listed.texts.length === 0) problems.push(`Caddy is built from ${path}@${version}, whose licence the notices do not hold`);
-  else for (const text of listed.texts) if (!existsSync(join(DOC, 'licenses/caddy/modules', `${path}@${version}`, text))) problems.push(`${path}@${version}: its ${text} is not there`);
-}
-found.push(`${caddyModules.length} Go modules of Caddy, each with its licence`);
+// Every Go module the image's Caddy and Mailpit are built from, with its licence and notice files: Caddy's by what it
+// says of its build, Mailpit's by the build information its program holds.
+const goModules = (program, modules, folder) => {
+  const listed = new Map(JSON.parse(readFileSync(join(DOC, folder, 'modules.json'), 'utf8')).map((one) => [`${one.module}@${one.version}`, one]));
+  for (const { path, version } of modules) {
+    const one = listed.get(`${path}@${version}`);
+    if (!one) problems.push(`${program} is built from ${path}@${version}, which the notices do not name`);
+    else if (one.texts.length === 0) problems.push(`${program} is built from ${path}@${version}, whose licence the notices do not hold`);
+    else for (const text of one.texts) if (!existsSync(join(DOC, folder, `${path}@${version}`, text))) problems.push(`${path}@${version}: its ${text} is not there`);
+  }
+  found.push(`${modules.length} Go modules of ${program}, each with its licence`);
+};
+goModules('Caddy', modulesOf(execFileSync('/usr/local/bin/caddy', ['build-info'], { encoding: 'utf8' })), 'licenses/caddy/modules');
+goModules('Mailpit', modulesOf(buildInfoIn(readFileSync('/usr/local/bin/mailpit')).info), 'licenses/mailpit/modules');
 
 // Each text a part names.
 for (const part of parts) {

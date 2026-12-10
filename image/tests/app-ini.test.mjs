@@ -21,8 +21,9 @@ const compose = {
       FORGEJO__cron_0X2E_gc_lfs__OLDER_THAN: '1m',
       FORGEJO__mailer__ENABLED: '${KONZILO_FORGEJO_MAIL:-false}',
       FORGEJO__mailer__PROTOCOL: '${KONZILO_FORGEJO_MAIL_PROTOCOL:-}',
+      FORGEJO__mailer__SMTP_ADDR: '${KONZILO_FORGEJO_SMTP_ADDR:-}',
+      FORGEJO__mailer__SMTP_PORT: '${KONZILO_FORGEJO_SMTP_PORT:-}',
       FORGEJO__mailer__PASSWD__FILE: '/run/secrets/forgejo-smtp-password',
-      FORGEJO__log_0X2E_mail__EXPRESSION: '^Mail From: ',
     },
   },
 };
@@ -50,15 +51,19 @@ describe('app.ini', () => {
     assert.equal(settings.git.GC_ARGS, '--prune=now');
     assert.equal(settings['git.config']['gc.reflogExpireUnreachable'], 'now');
     assert.equal(settings['cron.gc_lfs'].OLDER_THAN, '1m');
-    assert.equal(settings['log.mail'].EXPRESSION, '^Mail From: ');
   });
 
-  test('has Forgejo write each mail to its log and send none, as a local copy\'s .env has it', () => {
+  test('has Forgejo send its mail by SMTP to the local mailbox, with no password, as a local copy\'s .env has it', () => {
     const settings = settingsOf(compose, { environment: ENVIRONMENT, user: 'node', read: () => '' });
     assert.equal(settings.mailer.ENABLED, 'true');
-    assert.equal(settings.mailer.PROTOCOL, 'dummy');
+    assert.equal(settings.mailer.PROTOCOL, 'smtp');
+    assert.equal(settings.mailer.SMTP_ADDR, 'mailbox');
+    assert.equal(settings.mailer.SMTP_PORT, '1025');
     assert.equal(settings.mailer.PASSWD, '');
     assert.equal('PASSWD__FILE' in settings.mailer, false);
+    // prepare.mjs gives Forgejo the loopback's address, since one container has no network that names `mailbox`.
+    const prepared = settingsOf(compose, { environment: { ...ENVIRONMENT, KONZILO_FORGEJO_SMTP_ADDR: '127.0.0.1' }, user: 'node', read: () => '' });
+    assert.equal(prepared.mailer.SMTP_ADDR, '127.0.0.1');
   });
 
   test('gives a key ending in __FILE the content of the file it names, as environment-to-ini does', () => {

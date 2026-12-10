@@ -27,8 +27,9 @@ export function startingLine(labels) {
 
 const column = (text, width) => text.padEnd(width);
 
-// What the visitor needs once the site is ready: where each part is, who to sign in as, and how to stop.
-export function readyLines({ seconds, ports, people, release, image = 'ghcr.io/konzilo/konzilo-demo' }) {
+// What the visitor needs once the site is ready: where each part is, the mailbox among them, who to sign in as, and
+// how to stop.
+export function readyLines({ seconds, ports, mail, people, release, image = 'ghcr.io/konzilo/konzilo-demo' }) {
   const at = (port) => `http://localhost:${port}`;
   const nameWidth = Math.max(...people.map((person) => person.name.length));
   const userWidth = Math.max(...people.map((person) => person.user.length));
@@ -42,6 +43,7 @@ export function readyLines({ seconds, ports, people, release, image = 'ghcr.io/k
     `  The editor         ${at(ports.admin)}`,
     `  The live preview   ${at(ports.preview)}`,
     `  Sign-in (Forgejo)  ${at(ports.git)}  (the editor takes you there)`,
+    `  The mailbox        ${at(mail)}  (every mail the demo sends)`,
     '',
     'Sign in to the editor with Forgejo. Its sign-in page has a button for each',
     "of the site's three people, which fills in the form for you to send:",

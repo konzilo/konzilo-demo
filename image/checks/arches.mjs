@@ -9,7 +9,7 @@
 //   npm run image:check:arches -- --no-build
 //   npm run image:check:arches -- --no-cache    the build's every step anew, for its time on a fresh machine
 //
-// The ports 8080-8083 must be free.
+// The ports 8080-8084 must be free.
 
 import { parseArgs } from 'node:util';
 
@@ -48,7 +48,7 @@ try {
     say(`${platform}: runs as ${lines[0]}, its programs built for it`);
   }
 
-  say(`${OTHER}, under emulation: docker run --rm --platform ${OTHER} -p 127.0.0.1:8080-8083:8080-8083 ${tag}`);
+  say(`${OTHER}, under emulation: docker run --rm --platform ${OTHER} -p 127.0.0.1:8080-8084:8080-8084 ${tag}`);
   const run = await startImage({ tag, name: NAME, options: ['--platform', OTHER] });
   const printed = run.printed();
   results.readySeconds = Number(run.readySeconds.toFixed(1));

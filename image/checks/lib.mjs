@@ -7,11 +7,13 @@ import { readFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createRequire } from 'node:module';
 
-import { PEOPLE, PORTS, SITE } from '../runtime/programs.mjs';
+import { FORM_RECIPIENTS, MAIL_PORT, PEOPLE, PORTS, SITE } from '../runtime/programs.mjs';
 
 const require = createRequire(import.meta.url);
 export const playwright = require('playwright-core');
 export const origin = (name) => `http://localhost:${PORTS[name]}`;
+// The local mailbox's page, Mailpit's, whose API the checks read the mail from.
+export const MAILBOX = `http://localhost:${MAIL_PORT}`;
 // The site's description, as the image holds it, and its languages, the main language first, each by its tag,
 // `sv-SE`, with the prefix of its pages' addresses, its subtag (the demo's two languages share none).
 const DESCRIPTION = JSON.parse(readFileSync(new URL('../../site-description.json', import.meta.url), 'utf8'));
@@ -44,12 +46,12 @@ export const quietly = (...args) => {
   }
 };
 
-// The visitor's command, as it is typed, with no terminal: `docker run --rm -p 127.0.0.1:8080-8083:8080-8083
+// The visitor's command, as it is typed, with no terminal: `docker run --rm -p 127.0.0.1:8080-8084:8080-8084
 // <image>`, with a name the check can find it by and any options of the check's own before the image. Resolves
 // once it prints that it is ready, with what it printed and how long that took from the command.
 export async function startImage({ tag, name, options = [], readyWithinMs = 600_000 }) {
   if (quietly('ps', '-aq', '--filter', `name=^${name}$`)) throw new Error(`a container named ${name} exists already`);
-  const args = ['run', '--rm', '--name', name, '-p', '127.0.0.1:8080-8083:8080-8083', ...options, tag];
+  const args = ['run', '--rm', '--name', name, '-p', `127.0.0.1:8080-${MAIL_PORT}:8080-${MAIL_PORT}`, ...options, tag];
   const t0 = Date.now();
   const child = spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] });
   let printed = '';
@@ -533,7 +535,7 @@ export function ask({ port, method = 'GET', path = '/', host = 'localhost', head
     const asked = request({ host: '127.0.0.1', port, method, path, headers: { host: `${host}:${port}`, ...headers } }, (answer) => {
       const chunks = [];
       answer.on('data', (chunk) => chunks.push(chunk));
-      answer.on('end', () => resolve({ status: answer.statusCode, type: answer.headers['content-type'] ?? null, body: Buffer.concat(chunks).toString('utf8') }));
+      answer.on('end', () => resolve({ status: answer.statusCode, type: answer.headers['content-type'] ?? null, headers: answer.headers, body: Buffer.concat(chunks).toString('utf8') }));
     });
     asked.setTimeout(10_000, () => asked.destroy(new Error(`no answer from ${host}:${port}${path}`)));
     asked.on('error', reject);
@@ -549,7 +551,7 @@ export function ask({ port, method = 'GET', path = '/', host = 'localhost', head
 // the body field loads them, at /body.css, and the list of titles internal links are chosen from, at
 // /_konzilo/titles, only to one who may read the source, and the people with a role, at /_konzilo/users, and the
 // data sources, at /_konzilo/sources, only to an Admin, and where the site's migration steps stand, at
-// /_konzilo/steps, only to one signed in. The data sources' program, with no source declared, is
+// /_konzilo/steps, only to one signed in. The public site leads its admin path, /admin, to the editor with 302. The data sources' program, with no source declared, is
 // ready and says it reaches nothing. Forgejo's root leads on to the editor, and the preview's host passes a share link's address to the
 // editors' service, which refuses one that has no share's cookie, rather than to the preview's gate. Gives what
 // each answered.
@@ -586,6 +588,17 @@ export async function hostsAndService(name) {
   if (steps.status !== 401) failed(`/_konzilo/steps answered one not signed in with ${steps.status}, not 401: ${steps.body.slice(0, 200)}`);
   const sourcesLog = quietly('exec', name, 'cat', '/tmp/konzilo-logs/sources.log') ?? '';
   if (quietly('exec', name, 'test', '-f', '/tmp/ready') === null || !sourcesLog.includes('declares no data source yet')) failed(`the data sources' program is not idle and ready, with no source declared: ${sourcesLog.slice(-300)}`);
+  // The public site's admin path, which the release's rules lead to the editor with a temporary redirect that no cache
+  // keeps, at the root and under each language's prefix, with and without its last slash; an address below it is
+  // answered as any the site does not have (Konzilo 0.37.0, its ADR 0093).
+  const adminPaths = ['/admin', '/admin/', ...LANGUAGES.flatMap(({ prefix }) => [`/${prefix}/admin`, `/${prefix}/admin/`])];
+  for (const path of adminPaths) {
+    const led = await ask({ port: PORTS.site, path });
+    const location = led.headers?.location;
+    if (led.status !== 302 || location !== `${origin('admin')}/` || !/no-store/.test(led.headers?.['cache-control'] ?? '')) failed(`${path} on the public site answered ${led.status} to ${location} with Cache-Control ${led.headers?.['cache-control']}, not 302 to ${origin('admin')}/ with no-store`);
+  }
+  const below = await ask({ port: PORTS.site, path: '/admin/anything/' });
+  if (below.status !== 404) failed(`/admin/anything/ on the public site answered ${below.status}, not 404`);
   const root = await fetch(`${origin('git')}/`, { redirect: 'manual' });
   if (root.status !== 303 || root.headers.get('location') !== `${origin('admin')}/`) failed(`Forgejo's root answered ${root.status} to ${root.headers.get('location')}, not 303 to ${origin('admin')}/`);
   const share = await ask({ port: PORTS.preview, path: '/share/AAAAAAAAAAAAAAAAAAAAAA/' });
@@ -597,7 +610,7 @@ export async function hostsAndService(name) {
   const contentLfs = await ask({ port: PORTS.git, method: 'POST', path: `/${SITE}/content.git/info/lfs/objects/batch`, headers: lfs, body: batch });
   if (contentLfs.status === 404 && contentLfs.body === '') failed(`the content repository's LFS, /${SITE}/content.git/info/lfs/, is not let through to Forgejo`);
   if (!/git-lfs\+json/.test(contentLfs.type ?? '')) failed(`the content repository's LFS answered ${contentLfs.status} ${contentLfs.type}, not as Git LFS: ${contentLfs.body.slice(0, 200)}`);
-  return { refused, violations: violations.status, consent: consent.status, notFoundLogged: missing, bodyStyles: bodyStyles.body.length, titles: titles.status, users: users.status, sources: sources.status, steps: steps.status, forgejoRoot: root.status, share: share.status, contentLfs: contentLfs.status };
+  return { refused, violations: violations.status, consent: consent.status, notFoundLogged: missing, bodyStyles: bodyStyles.body.length, titles: titles.status, users: users.status, sources: sources.status, steps: steps.status, adminPaths, adminBelow: below.status, forgejoRoot: root.status, share: share.status, contentLfs: contentLfs.status };
 }
 
 // The log of searches without results, as the Admin signed in on `page` meets it: words that find nothing, searched
@@ -636,18 +649,82 @@ export async function searchesWithoutResults(page, name) {
   return { words, count: Number(count) };
 }
 
-// Each mail Forgejo wrote to its log, as its writer of mail writes one, with its recipients, its subject and its
-// plain text undone from quoted-printable.
-const mailsIn = (log) => [...log.replace(/\r\n/g, '\n').matchAll(/Mail From: \S+ To: \[([^\]]*)\] Body: ([\s\S]*?)(?=\n\S*\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2} |$)/g)].map(([, to, body]) => {
-  const plain = /Content-Type: text\/plain; charset=UTF-8\n\n([\s\S]*?)\n--/.exec(body)?.[1] ?? '';
-  const text = Buffer.from(plain.replace(/=\n/g, '').replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16))), 'latin1').toString('utf8');
-  return { to, subject: /^Subject: (.*)$/m.exec(body)?.[1] ?? '', text };
-});
+// The mail the local mailbox holds for `address`, newest first, each as Mailpit's API lists it, { ID, Subject, To,
+// ... }, and `read(message)` its whole, with its plain text in `Text`.
+async function mailsTo(address) {
+  const answer = await fetch(`${MAILBOX}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`);
+  if (!answer.ok) failed(`the mailbox's search answered ${answer.status}: ${(await answer.text()).slice(0, 200)}`);
+  return (await answer.json()).messages ?? [];
+}
+const read = async (message) => (await fetch(`${MAILBOX}/api/v1/message/${message.ID}`)).json();
+
+// The first mail to `address` that `matches(whole)`, waited for for at most `withinMs`; gives its whole.
+async function mailTo(address, matches = () => true, withinMs = 60_000) {
+  for (const until = Date.now() + withinMs; ; await pause(1000)) {
+    for (const message of await mailsTo(address)) {
+      const whole = await read(message);
+      if (matches(whole)) return whole;
+    }
+    if (Date.now() > until) failed(`the mailbox holds no mail to ${address} within ${withinMs / 1000} s`);
+  }
+}
+
+// The local mailbox in the container `name`: its page answers at MAIL_PORT, its SMTP port, 1025, listens on the
+// loopback alone, and nothing in the container listens beyond the loopback but the four hosts' ports and the
+// mailbox's page. Gives the ports that listen beyond the loopback.
+export async function mailbox(name) {
+  const page = await fetch(`${MAILBOX}/`);
+  const html = await page.text();
+  if (page.status !== 200 || !/Mailpit/.test(html)) failed(`the mailbox's page answered ${page.status}, not Mailpit's page: ${html.slice(0, 200)}`);
+  const listening = ['/proc/net/tcp', '/proc/net/tcp6'].flatMap((file) => (quietly('exec', name, 'cat', file) ?? '').split('\n').slice(1)
+    .map((line) => line.trim().split(/\s+/)).filter((fields) => fields[3] === '0A')
+    .map((fields) => {
+      const [address, port] = fields[1].split(':');
+      return { loopback: address === '0100007F' || address === '00000000000000000000000001000000', port: Number.parseInt(port, 16) };
+    }));
+  const smtp = listening.filter((one) => one.port === 1025);
+  if (smtp.length === 0 || smtp.some((one) => !one.loopback)) failed(`the mailbox's SMTP port, 1025, listens ${smtp.length === 0 ? 'nowhere' : 'beyond the loopback'}`);
+  const beyond = [...new Set(listening.filter((one) => !one.loopback).map((one) => one.port))].sort();
+  const allowed = [...Object.values(PORTS), MAIL_PORT];
+  if (beyond.some((port) => !allowed.includes(port))) failed(`the container listens beyond the loopback on ${beyond.join(', ')}, not only on ${allowed.join(', ')}`);
+  return { beyond };
+}
+
+// A form sent on the public site, in `context`, a browser context of its own, as a visitor sends it: the contact
+// form, filled in and sent once its timing token is a few seconds old, says it is sent, and its mail lands in the
+// local mailbox, to the form's recipient, with the visitor's words, with no Admin's action. Then the Admin signed in
+// on `page` finds the Mail page saying that the site's mail goes to the mailbox, with a link to its page. Gives the
+// mail's subject and recipient.
+export async function formMail(context, page) {
+  const visitor = await context.newPage();
+  await visitor.goto(`${origin('site')}/en/contact/`);
+  const reject = visitor.locator('.konzilo-consent-banner [data-konzilo-consent-action="reject"]');
+  if (await reject.isVisible().catch(() => false)) await reject.click();
+  const form = visitor.locator('#konzilo-form-contact');
+  const words = `The demo's mailbox, checked at ${new Date().toISOString()}`;
+  // Each field by its id, which the core makes of the form's and the field's names.
+  const field = (name) => form.locator(`#konzilo-form-contact-${name}`);
+  await field('name').fill('Morgan Example');
+  await field('email').fill('morgan@example.org');
+  await field('subject').selectOption({ label: 'Press' });
+  await field('message').fill(words);
+  await field('privacy').check();
+  await visitor.waitForTimeout(4000);
+  await form.getByRole('button', { name: 'Send' }).click();
+  await visitor.locator('#konzilo-form-contact-sent').waitFor({ state: 'visible', timeout: 30_000 }).catch(async () => failed(`the contact form did not say it was sent: ${(await form.innerText()).slice(0, 400)}`));
+  const recipient = FORM_RECIPIENTS.contact;
+  const mail = await mailTo(recipient, (whole) => (whole.Text ?? '').includes(words));
+  await visitor.close();
+  await page.goto(`${origin('admin')}/#/pages/mail`);
+  const link = page.locator(`a[href^="${MAILBOX}"]`);
+  await link.first().waitFor({ timeout: 60_000 }).catch(async () => failed(`the Mail page has no link to the mailbox: ${(await page.locator('body').innerText()).slice(0, 600)}`));
+  return { subject: mail.Subject, recipient, from: mail.From?.Address ?? null, mailPage: (await link.first().innerText()).trim() };
+}
 
 // The Users page, as the Admin signed in on `page` finds it: the demo's three people, each in their role and marked
-// as the start puts back; and a colleague added as an Editor, through the accounts' own program, whose one mail
-// Forgejo writes to its log in the container `name`, as a local copy does, with a link that leads to choosing a
-// password. Gives the people listed and the colleague's mail.
+// as the start puts back, and a link to the local mailbox, where Forgejo's mail lands; and a colleague added as an
+// Editor, through the accounts' own program, whose one mail Forgejo sends to the mailbox, as a local copy does, with
+// a link that leads to choosing a password. Gives the people listed and the colleague's mail.
 export async function addColleague(page, name) {
   const colleague = { login: `erin${Date.now() % 100000}`, name: 'Erin Example', email: 'erin@example.org' };
   await page.goto(`${origin('admin')}/#/pages/users`);
@@ -670,16 +747,13 @@ export async function addColleague(page, name) {
   const expected = `${colleague.name} is added, and a mail with the link to choose a password is on its way to ${colleague.email}.`;
   if (said !== expected) failed(`the Users page said "${said}", not "${expected}"\n${(quietly('exec', name, 'tail', '-n', '20', '/tmp/konzilo-logs/accounts.log') ?? '')}`);
   await page.locator(`tr[data-login="${colleague.login}"]`).waitFor({ timeout: 30_000 });
-  let mail = null;
-  for (const until = Date.now() + 60_000; !mail; await pause(1000)) {
-    mail = mailsIn(quietly('exec', name, 'cat', '/tmp/konzilo-logs/forgejo.log') ?? '').find(({ to }) => to.includes(colleague.email)) ?? null;
-    if (!mail && Date.now() > until) failed(`Forgejo wrote no mail to ${colleague.email} to its log within 60 s`);
-  }
-  const link = /http\S+\/user\/recover_account\?code=\S+/.exec(mail.text)?.[0];
-  if (!link || new URL(link).origin !== origin('git')) failed(`Forgejo's mail to ${colleague.email} holds no link to choose a password at ${origin('git')}: ${mail.text.slice(0, 400)}`);
+  if (await page.locator(`.konzilo-users a[href^="${MAILBOX}"]`).count() === 0) failed('the Users page has no link to the mailbox, where Forgejo\'s mail lands');
+  const mail = await mailTo(colleague.email, (whole) => /\/user\/recover_account\?code=/.test(whole.Text ?? ''));
+  const link = /http\S+\/user\/recover_account\?code=[^\s>"]+/.exec(mail.Text)?.[0];
+  if (!link || new URL(link).origin !== origin('git')) failed(`Forgejo's mail to ${colleague.email} holds no link to choose a password at ${origin('git')}: ${mail.Text.slice(0, 400)}`);
   const choosing = await fetch(link);
   if (choosing.status !== 200 || !/id="password"/.test(await choosing.text())) failed(`the mail's link answered ${choosing.status}, not the page to choose a password`);
-  return { listed, colleague: colleague.login, subject: mail.subject, link };
+  return { listed, colleague: colleague.login, subject: mail.Subject, link };
 }
 
 // The words of the link beside the recovery key, which the editor gives in its interface language (Konzilo 0.35.0,

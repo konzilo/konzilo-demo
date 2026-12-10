@@ -2,9 +2,11 @@
 // When the image is built, in the Dockerfile's stage `prepare`: what a first start of the core's Compose project
 // does, done once, so that each start of the image takes seconds. Forgejo's setup (the core's init.sh), the seed
 // (the core's seed.js) with the demo's three people, after the demo content is read as the seed reads it and found
-// to hold no mark of a publishing set the seed would read as none, the sign-in pages' buttons, the builder's first
-// build with its search index, and the preview's copy of the site; then everything stopped cleanly, and the state
-// it left written to one tar, which the Dockerfile copies into the image for each target.
+// to hold no mark of a publishing set the seed would read as none, with the local mailbox running, as a local copy
+// has it, for whatever Forgejo mails meanwhile; each of the site's forms given its fictional recipient; the sign-in
+// pages' buttons, the builder's first build with its search index, and the preview's copy of the site; then
+// everything stopped cleanly, and the state it left written to one tar, which the Dockerfile copies into the image
+// for each target.
 //
 //   node prepare.mjs <state tar to write>
 //
@@ -17,7 +19,7 @@ import { randomBytes } from 'node:crypto';
 import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 import { writeAppIni } from './app-ini.mjs';
-import { ADMIN, BUILT, ENVIRONMENT, environmentOf, FORGEJO_ENVIRONMENT, FORGEJO_HOME, FORGEJO_INI, PEOPLE, PROGRAMS } from './programs.mjs';
+import { ADMIN, BUILT, ENVIRONMENT, environmentOf, FORGEJO_ENVIRONMENT, FORGEJO_HOME, FORGEJO_INI, FORM_RECIPIENTS, MAIL_PORT, PEOPLE, PROGRAMS } from './programs.mjs';
 // The site's own, read where the Dockerfile's stage `site` put the site, as the seed reads it.
 import { readAsSeeded } from '/site/scripts/lib/seed-reading.mjs';
 
@@ -35,6 +37,8 @@ const SECRETS = '/run/secrets';
 const FOOTER = `${FORGEJO_HOME}/custom/templates/custom/footer.tmpl`;
 // The site, where the core's seed reads it (its compose/seed/seed.js, `SITE`).
 const SITE_FOLDER = '/site';
+// The service's data, where the editors' service opens it (the core's bin/konzilo-service.js).
+const SERVICE_DATA = '/service-data';
 
 const out = process.argv[2];
 const started = Date.now();
@@ -113,29 +117,52 @@ const forgejoApi = async (method, path, body) => {
   if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${await answer.text()}`);
 };
 
+// Forgejo's settings from compose.yaml with this image's: its SMTP server the mailbox on the loopback.
+const forgejoSettings = (environment = process.env) => ({ ...environment, ...ENVIRONMENT, KONZILO_FORGEJO_SMTP_ADDR: '127.0.0.1' });
+
+// Each form's recipient, kept in the service's data through the core's own store, as the Mail page keeps an Admin's
+// (the core's src/service/mail-admin.js), with no retention of its own; the mail's settings are left unkept, so that
+// the Mail page starts at the local mailbox, as on a local copy. The store is made here, so every copy shares its key,
+// as it shares the seed's people, passwords and keys.
+async function keepRecipients() {
+  const { forms = {} } = JSON.parse(readFileSync(`${SITE_FOLDER}/site-description.json`, 'utf8'));
+  const missing = Object.keys(forms).filter((form) => !Object.hasOwn(FORM_RECIPIENTS, form));
+  const unknown = Object.keys(FORM_RECIPIENTS).filter((form) => !Object.hasOwn(forms, form));
+  if (missing.length > 0 || unknown.length > 0) throw new Error(`the forms' recipients do not match the site description's forms: ${missing.length > 0 ? `none for ${missing.join(', ')}` : ''}${missing.length > 0 && unknown.length > 0 ? '; ' : ''}${unknown.length > 0 ? `${unknown.join(', ')} declared nowhere` : ''}`);
+  const { openStore, STORE_FILE } = await import('/konzilo/src/service/store.js');
+  const store = openStore(`${SERVICE_DATA}/${STORE_FILE}`);
+  try {
+    for (const [form, address] of Object.entries(FORM_RECIPIENTS)) store.setFormSettings(form, { recipients: [address], retention: null });
+  } finally {
+    store.close();
+  }
+}
+
 async function prepare() {
   // The passwords the core's scripts read from Compose's secrets.
   writeFileSync(`${SECRETS}/instance-password`, `${randomBytes(24).toString('base64url')}\n`, { mode: 0o600 });
   writeFileSync(`${SECRETS}/account-password`, `${ADMIN.password}\n`, { mode: 0o600 });
   for (const person of PEOPLE) writeFileSync(`${SECRETS}/account-password-${person.user}`, `${person.password}\n`, { mode: 0o600 });
   // The password of the SMTP server Forgejo sends its mail through, as Compose gives a local copy it: the core's
-  // empty one, since Forgejo writes each mail to its log and sends none.
+  // empty one, since Forgejo sends its mail to the local mailbox, which asks for none.
   copyFileSync('/konzilo/compose/forgejo/no-password', `${SECRETS}/forgejo-smtp-password`);
 
   // Forgejo's setup, as Compose's forgejo-init does it with the core's init.sh, from an app.ini written from the
-  // settings compose.yaml gives Forgejo.
+  // settings compose.yaml gives Forgejo. Its SMTP server is the mailbox on the loopback: Forgejo, a program of its
+  // own that the editors' service's lookups do not reach (mailbox-host.mjs), finds no `mailbox` in one container.
   for (const folder of [FORGEJO_ENVIRONMENT.HOME, FORGEJO_ENVIRONMENT.GITEA_TEMP]) mkdirSync(folder, { recursive: true, mode: 0o700 });
-  writeAppIni({ composeFile: '/konzilo/compose/compose.yaml', out: FORGEJO_INI, environment: { ...process.env, ...ENVIRONMENT } });
+  writeAppIni({ composeFile: '/konzilo/compose/compose.yaml', out: FORGEJO_INI, environment: forgejoSettings() });
   const forgejoEnvironment = { ...process.env, ...FORGEJO_ENVIRONMENT };
   // The editor's origin, which Compose gives forgejo-init alone, and which init.sh writes into the core's footer, the
   // link beside a recovery key that goes on to the editor (Konzilo 0.35.0, ADR 0007).
   await run('forgejo-init', ['sh', '/konzilo/compose/forgejo/init.sh'], { ...forgejoEnvironment, KONZILO_ADMIN_ORIGIN: ENVIRONMENT.KONZILO_ADMIN_ORIGIN });
   say('Forgejo is set up');
 
+  start('mailbox');
   start('forgejo');
   start('web');
-  await Promise.all([answering('forgejo'), answering('web')]);
-  say('Forgejo and the web server answer');
+  await Promise.all([answering('mailbox'), answering('forgejo'), answering('web')]);
+  say('the mailbox, Forgejo and the web server answer');
 
   // The demo content as the seed is about to read it: the seed says each mark of a publishing set it reads as none
   // and goes on, so the preparation stops here, naming each post and mark, as `npm run check:seed` does.
@@ -149,6 +176,8 @@ async function prepare() {
   }
   await run('buttons', ['node', '/konzilo-demo/buttons/footer.mjs', FOOTER], environmentOf({}));
   say('the sign-in pages have their buttons');
+  await keepRecipients();
+  say(`the forms' recipients are kept: ${Object.entries(FORM_RECIPIENTS).map(([form, address]) => `${form} to ${address}`).join(', ')}`);
 
   start('typesense');
   await answering('typesense');
@@ -168,8 +197,9 @@ async function prepare() {
   mkdirSync('/preview-work/site/content', { recursive: true });
   say('the preview\'s copy of the site is made');
 
+  const mailed = await fetch(`http://127.0.0.1:${MAIL_PORT}/api/v1/messages?limit=1`).then((answer) => answer.json()).then((list) => list.total, () => 'an unknown number of');
   await stopAll();
-  say('everything stopped');
+  say(`everything stopped, and with the mailbox the ${mailed} mails Forgejo sent while the people were made`);
 
   // What would hold the build's own traces, or is made again at need.
   for (const path of [BUILT, '/tmp/gitea', '/builder-work/home/.npm', '/preview-work/home/.npm', '/builder-work/home/.cache', '/preview-work/home/.cache']) {

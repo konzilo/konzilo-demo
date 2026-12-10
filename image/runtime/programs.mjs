@@ -10,6 +10,22 @@ import { existsSync, readFileSync } from 'node:fs';
 export const PORTS = { site: 8080, admin: 8081, git: 8082, preview: 8083 };
 export const origin = (port) => `http://localhost:${port}`;
 
+// The local mailbox (the core's ADR 0003, its compose/README.md, A local copy's mailbox): Mailpit, whose page is the
+// fifth port, after the four hosts', as `new-site` gives a local copy, and served by Mailpit itself, not the web
+// server; and its SMTP port, the core's own, which nothing publishes.
+export const MAIL_PORT = 8084;
+export const MAILBOX_SMTP_PORT = 1025;
+
+// The recipient of each of the site's forms, which prepare.mjs keeps in the service's data as an Admin keeps it on
+// the Mail page, so that a form sent on the site is mailed to the local mailbox with no Admin's action. Each is
+// fictional, at a domain reserved for examples (RFC 2606); every form the site description declares has one, or the
+// image's build stops.
+export const FORM_RECIPIENTS = {
+  contact: 'hello@example.com',
+  assessment: 'site-assessments@example.com',
+  newsletter: 'newsletter@example.com',
+};
+
 // The site's name: Forgejo's organisation, the search collection, and the prefix of its cookies.
 export const SITE = 'ampfield';
 
@@ -38,12 +54,16 @@ export const ENVIRONMENT = {
   KONZILO_ADMIN_ORIGIN: origin(PORTS.admin),
   KONZILO_FORGEJO_ORIGIN: origin(PORTS.git),
   KONZILO_PREVIEW_ORIGIN: origin(PORTS.preview),
-  // A local copy's mail, as the core's site template writes its .env: the service writes each mail to its log,
-  // and Forgejo, which mails a colleague the Admin adds on the Users page, writes each to its own, and neither
-  // sends any.
-  KONZILO_MAIL_TO_LOG: 'true',
+  // A local copy's mail, as the core's site template writes its .env: it lands in the local mailbox, which sends
+  // none on. KONZILO_PORT_MAIL is the port of its page; Forgejo, which mails a colleague the Admin adds on the Users
+  // page, sends by SMTP to `mailbox` at 1025, the name the editors' service is told too, by which its Users page
+  // knows that Forgejo's mail lands in the mailbox. Forgejo itself is given the loopback's address in its app.ini
+  // (prepare.mjs), since in one container no network names `mailbox`.
+  KONZILO_PORT_MAIL: String(MAIL_PORT),
   KONZILO_FORGEJO_MAIL: 'true',
-  KONZILO_FORGEJO_MAIL_PROTOCOL: 'dummy',
+  KONZILO_FORGEJO_MAIL_PROTOCOL: 'smtp',
+  KONZILO_FORGEJO_SMTP_ADDR: 'mailbox',
+  KONZILO_FORGEJO_SMTP_PORT: String(MAILBOX_SMTP_PORT),
   ASTRO_TELEMETRY_DISABLED: '1',
   // The builder asks each video's service what it says of a video a saved post embeds, for the structured data, as
   // the core's Compose does by default. The seed keeps no facts, so the first build, when the image is built, asks
@@ -149,11 +169,26 @@ export const PROGRAMS = {
     command: ['node', '/konzilo/bin/konzilo-service.js', 'visitors'],
     ready: answers('http://127.0.0.1:4200/health'),
   },
+  // The editors' service mails the forms' submissions and a personal share link through the Mail page's settings,
+  // which, where Compose gives it the local mailbox's page, KONZILO_LOCAL_MAILBOX, start at the mailbox by its name in
+  // Compose's network, `mailbox`, a name the core fixes and no setting moves (its src/service/local-mailbox.js). In
+  // one container no network names it, so the service is started with mailbox-host.mjs, which has its own lookups
+  // find `mailbox` on the loopback, where Mailpit takes SMTP.
   editors: {
     label: "the editors' service",
-    command: ['node', '/konzilo/bin/konzilo-service.js', 'editors'],
-    environment: { KONZILO_FOLDER_SECRET: '/editors-secret' },
+    command: ['node', '--import', `${DEMO}mailbox-host.mjs`, '/konzilo/bin/konzilo-service.js', 'editors'],
+    environment: { KONZILO_FOLDER_SECRET: '/editors-secret', KONZILO_LOCAL_MAILBOX: origin(MAIL_PORT) },
     ready: answers('http://127.0.0.1:4100/health'),
+  },
+  // The local mailbox, Mailpit, as Compose's `mailbox` runs it with the profile `local-mailbox`: it keeps each mail
+  // it is sent and sends none on, asks the network nothing, and keeps the mail in a temporary file Mailpit removes
+  // when it stops, so each start begins with it empty. Its page is published at MAIL_PORT, as the web server's hosts
+  // are, and its SMTP port is on the loopback alone, inside the container.
+  mailbox: {
+    label: 'the mailbox',
+    command: ['mailpit', '--listen', `0.0.0.0:${MAIL_PORT}`, '--smtp', `127.0.0.1:${MAILBOX_SMTP_PORT}`],
+    environment: { MP_DISABLE_VERSION_CHECK: 'true' },
+    ready: answers(`http://127.0.0.1:${MAIL_PORT}/readyz`),
   },
   preview: {
     label: 'the live preview',
@@ -204,14 +239,14 @@ export const PROGRAMS = {
   },
 };
 
-// The order of a start: Forgejo, search, the web server and the visitors' service at once; and, once they
+// The order of a start: Forgejo, search, the web server, the visitors' service and the mailbox at once; and, once they
 // answer, what reaches Forgejo and search: the editors' service, the preview, the purge and the builder; and then
 // the accounts and the data sources, which only the editors' service asks. With the second stage, once the web server and Typesense
 // answer, a search through the web server is asked too. The site is ready when all but the builder answer, that
 // search among them; the release the image holds is served while the builder's first build after the start runs
 // on.
 export const START = [
-  ['forgejo', 'typesense', 'web', 'visitors'],
+  ['forgejo', 'typesense', 'web', 'visitors', 'mailbox'],
   ['editors', 'preview', 'purge', 'builder', 'search'],
   ['accounts', 'sources'],
 ];

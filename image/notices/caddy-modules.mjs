@@ -83,9 +83,9 @@ export async function textsOf({ path, version }) {
   return texts;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [caddy, out] = process.argv.slice(2);
-  const modules = modulesOf(execFileSync(caddy, ['build-info'], { encoding: 'utf8' }));
+// The licence and notice files of each of `modules`, as modulesOf() gives them, each in <out>/<module>@<version>/, and
+// <out>/modules.json listing every module with its files, empty where it has none; gives that list.
+export async function writeModules(modules, out) {
   const listed = [];
   const queue = [...modules];
   await Promise.all(Array.from({ length: 8 }, async () => {
@@ -100,6 +100,42 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   listed.sort((a, b) => a.module.localeCompare(b.module));
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'modules.json'), `${JSON.stringify(listed, null, 2)}\n`);
+  return listed;
+}
+
+// What a Go program's build information says, read from the program itself, as `go version -m` reads it, for a program
+// that cannot be run here or prints none: { go, info }, the Go release it was built with and the lines that
+// modulesOf() reads (path, mod, dep, =>, build). Go 1.18 and later write it after the magic `\xff Go buildinf:`, as
+// two strings, each its length as a varint and its bytes; the second wrapped in sixteen bytes at either end.
+export function buildInfoIn(program) {
+  const magic = Buffer.from('\xff Go buildinf:', 'latin1');
+  const at = program.indexOf(magic);
+  if (at < 0) throw new Error('the program holds no Go build information');
+  if ((program[at + 15] & 2) === 0) throw new Error('the program holds Go build information older than Go 1.18');
+  let position = at + 32;
+  const varint = () => {
+    let value = 0;
+    for (let shift = 0; ; shift += 7) {
+      const byte = program[position++];
+      value += (byte & 0x7f) * 2 ** shift;
+      if (byte < 0x80) return value;
+    }
+  };
+  const string = () => {
+    const length = varint();
+    const text = program.subarray(position, position + length).toString('utf8');
+    position += length;
+    return text;
+  };
+  const go = string();
+  const wrapped = string();
+  const info = wrapped.length >= 33 && wrapped[wrapped.length - 17] === '\n' ? wrapped.slice(16, -16) : wrapped;
+  return { go, info };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [caddy, out] = process.argv.slice(2);
+  const listed = await writeModules(modulesOf(execFileSync(caddy, ['build-info'], { encoding: 'utf8' })), out);
   const without = listed.filter((one) => one.texts.length === 0);
   console.log(`caddy-modules: ${listed.length} modules, ${listed.reduce((sum, one) => sum + one.texts.length, 0)} files${without.length > 0 ? `; with no licence file at their root: ${without.map((one) => `${one.module}@${one.version}`).join(', ')}` : ''}`);
 }
