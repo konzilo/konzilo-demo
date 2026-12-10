@@ -71,9 +71,9 @@ const IDENTITY = { logo: 'ampfield-logo', icon: 'ampfield-mark' };
 const META_LINE_FORMAT = { en_GB: 'By {authors} • Published {date} in {category}', sv_SE: 'Av {authors} • Publicerad {date} i {category}' };
 
 // The publisher's details the core holds in each language (its content-format.md, The site settings): the place, the
-// country, the register and the supervisory authority. Every other detail is one, the same in each language's
-// site.json.
-const PUBLISHER_TRANSLATED = ['locality', 'country', 'tradeRegister', 'supervisoryAuthority'];
+// register and the supervisory authority. Every other detail is one, the same in each language's site.json, the
+// country among them, its two-letter code, `SE`, which the footer names in the page's language.
+const PUBLISHER_TRANSLATED = ['locality', 'tradeRegister', 'supervisoryAuthority'];
 
 // The words the templates show that no post holds, `templates` in a language's site.json, as the settings of the site's
 // own that hold them (site-description.json): each text as it is, each link as its words and the post at its address,
@@ -646,7 +646,7 @@ async function makeSource(site, out) {
   const unset = Object.keys(each[0].own).filter((name) => !site.settings.some((setting) => setting.name === name));
   if (unset.length > 0) stop(`site-description.json declares no setting ${unset.join(', ')}, which site.json gives`);
 
-  // The publisher: one, its place, country, register and supervisory authority in each language.
+  // The publisher: one, its place, register and supervisory authority in each language.
   const publisher = {};
   for (const key of new Set(given.flatMap((one) => Object.keys(one.publisher ?? {})))) {
     const values = given.map((one) => one.publisher?.[key]);

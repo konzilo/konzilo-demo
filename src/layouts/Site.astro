@@ -56,7 +56,7 @@ const frame = frameProps({
 // The publisher's details, each line, where the publisher has a name.
 const words = texts.frame;
 const publisher = settings.search?.publisher ?? {};
-const postalAddress = postalAddressOf(publisher);
+const postalAddress = postalAddressOf(publisher, Astro.url);
 const supervisoryAuthority = oneLine(publisher.supervisoryAuthority);
 ---
 <html lang={publicSite(Astro.url).languageTag}>

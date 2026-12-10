@@ -4,9 +4,11 @@
 //
 // - `title`, the job's title, and `description`, its body as HTML in paragraphs, which is not the title;
 // - `datePosted` and `validThrough`, each a moment in ISO 8601;
-// - `hiringOrganization`, the publisher by its `@id`, a node of the graph with its name;
-// - `jobLocation`, a place of the graph by its `@id` with a PostalAddress whose `addressCountry` is the two letters of
-//   ISO 3166-1 alpha-2, as the guide requires, and its town, `addressLocality`;
+// - `hiringOrganization`, the publisher by its `@id`, a node of the graph with its name, and its postal address's
+//   `addressCountry`, where it has one, the two letters of ISO 3166-1 alpha-2, which the Rich Results Test reads;
+// - `jobLocation`, a `Place` with its name and a PostalAddress whose `addressCountry` is the two letters of ISO 3166-1
+//   alpha-2, as the guide requires, and its town, `addressLocality`, written in the posting itself, since Google's Rich
+//   Results Test refuses a jobLocation that names a LocalBusiness by its `@id`;
 // - `employmentType`, one of the guide's eight values, as they are written.
 //
 // Plain JavaScript that reads HTML alone, so that `npm run check` runs it on the built pages.
@@ -34,7 +36,8 @@ export const nodesOf = (graph, type) => graph.filter((node) => [node['@type']].f
 
 /**
  * What a page's job posting lacks of what Google's guide asks, as lines to print; none where it holds it all.
- * `office`, where given, is how the `@id` its jobLocation must be ends, `/#office-<slug>`: the office the vacancy chooses.
+ * `office`, where given, is how the `@id` of the office the vacancy chooses ends, `/#office-<slug>`: its jobLocation must be
+ * that office's LocalBusiness node of the graph as a Place, by the node's name and postal address.
  * @param {object[]} graph The page's graph, graphOf() of its HTML.
  * @param {{ office?: string }} [wanted]
  */
@@ -56,14 +59,12 @@ export function jobPostingProblems(graph, { office } = {}) {
   const organization = resolved(posting.hiringOrganization);
   if (!organization) problems.push(`has hiringOrganization ${JSON.stringify(posting.hiringOrganization)}, which the graph holds no node of`);
   else if (text(organization.name) === '') problems.push('has a hiringOrganization without its name');
+  else if (organization.address && !/^[A-Z]{2}$/.test(text(organization.address.addressCountry))) problems.push(`has a hiringOrganization whose addressCountry is ${JSON.stringify(organization.address.addressCountry)}, not the two letters of ISO 3166-1 alpha-2`);
   const places = [posting.jobLocation].flat().filter(Boolean);
   if (places.length === 0) problems.push('has no jobLocation');
-  for (const given of places) {
-    const place = resolved(given);
-    if (!place) {
-      problems.push(`has jobLocation ${JSON.stringify(given)}, which the graph holds no node of`);
-      continue;
-    }
+  for (const place of places) {
+    if (place['@type'] !== 'Place') problems.push(`has jobLocation ${JSON.stringify(place)}, no Place written in the posting`);
+    if (text(place.name) === '') problems.push('has a jobLocation without its name');
     const address = place.address;
     if (address?.['@type'] !== 'PostalAddress') problems.push(`has a jobLocation, ${place['@id'] ?? place.name}, without a PostalAddress`);
     else {
@@ -71,6 +72,10 @@ export function jobPostingProblems(graph, { office } = {}) {
       if (text(address.addressLocality) === '') problems.push('has a jobLocation without its town, addressLocality');
     }
   }
-  if (office !== undefined && !(places.length === 1 && places[0]['@id']?.endsWith(office))) problems.push(`has jobLocation ${JSON.stringify(posting.jobLocation)}, not its office, ${office}`);
+  if (office !== undefined) {
+    const node = nodesOf(graph, 'LocalBusiness').find((one) => one['@id']?.endsWith(office));
+    if (!node) problems.push(`is on a page that holds no LocalBusiness of its office, ${office}`);
+    else if (!(places.length === 1 && places[0].name === node.name && JSON.stringify(places[0].address) === JSON.stringify(node.address))) problems.push(`has jobLocation ${JSON.stringify(posting.jobLocation)}, not its office, ${office}, by its name and address`);
+  }
   return problems;
 }

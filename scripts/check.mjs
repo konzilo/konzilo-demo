@@ -10,8 +10,8 @@
 //      root leads to the main language's start page, and each page names its counterparts in the other languages
 //      as its hreflang alternates, the main language's as x-default;
 //   4. each vacancy's page holds a job posting that has what Google's guide asks of one, its place the office the
-//      vacancy chooses (scripts/lib/job-postings.mjs), the contact page holds every office as a LocalBusiness, and no
-//      other page holds either.
+//      vacancy chooses as a Place, and its publisher's country a code (scripts/lib/job-postings.mjs), the contact page
+//      holds every office as a LocalBusiness, and no other page holds either.
 //
 //   npm run check
 //
