@@ -410,7 +410,7 @@ export async function publishedDocuments(name, page) {
   const html = await (await fetch(`${origin('site')}${page}`)).text();
   const found = [];
   for (const entry of entries) {
-    if (!entry.cover?.src) failed(`the document library's entry "${entry.title}" (${entry.path}) has no cover`);
+    if (!entry.cover?.src) failed(`the document library's entry "${inLocale(entry.title, LANGUAGES[0].locale)}" (${entry.path}) has no cover`);
     const address = `/documents/${entry.slug}.pdf`;
     const answer = await fetch(`${origin('site')}${address}`);
     const bytes = Buffer.from(await answer.arrayBuffer());
@@ -424,6 +424,31 @@ export async function publishedDocuments(name, page) {
     const words = documentWords(html, address);
     if (!words) failed(`${page} does not link to ${address} with its type and size after the link`);
     found.push(`${address}, ${bytes.length} bytes, linked from ${page} with "${words}"`);
+  }
+  return found;
+}
+
+// The document library in the editor, where `page` is signed in: each entry the seed made listed by its title in the
+// main language, as the editor names an entry, and its form showing its title in each language's field, its one text
+// in every field where the entry gives one (the core's content-format.md, document-library/<ID>.json). Gives each
+// entry's title in each language.
+export async function libraryTitles(name, page) {
+  const entries = sourceFiles(name, 'document-library/').map(({ path, text }) => ({ id: path.split('/').at(-1).replace(/\.json$/, ''), ...JSON.parse(text) }));
+  const found = [];
+  for (const entry of entries) {
+    const listed = inLocale(entry.title, LANGUAGES[0].locale);
+    await page.goto(`${origin('admin')}/#/collections/document-library`);
+    await page.locator('[role=row]').filter({ hasText: listed }).first().waitFor({ timeout: 60_000 }).catch(() => failed(`the editor's document library does not list "${listed}"`));
+    await page.goto(`${origin('admin')}/#/collections/document-library/entries/${entry.id}`);
+    const shown = [];
+    for (const { locale } of LANGUAGES) {
+      const input = page.locator(`section.field[data-key-path="title.${locale}"] input`);
+      await input.waitFor({ timeout: 30_000 });
+      const value = await input.inputValue();
+      if (value !== inLocale(entry.title, locale)) failed(`the document "${listed}"'s form shows its title in ${locale} as ${JSON.stringify(value)}, not ${JSON.stringify(inLocale(entry.title, locale))}`);
+      shown.push(`${locale} "${value}"`);
+    }
+    found.push(`listed as "${listed}", its form's title ${shown.join(', ')}`);
   }
   return found;
 }

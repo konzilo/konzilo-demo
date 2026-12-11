@@ -34,7 +34,8 @@
 // sends to the mailbox, and who, once they have chosen a password and
 // set up a second factor in the editor's sign-in window, goes on to the editor by the link beside the recovery key; a search that finds nothing, searched twice,
 // written to the web server's log of searches and listed as searched twice on the Admin's Searches without results
-// page, where "battery", which finds results, is not; the Editor's share link to the draft in each language, read
+// page, where "battery", which finds results, is not; the editor's document library listing each document by its
+// title, its form showing the title in each language; the Editor's share link to the draft in each language, read
 // in a browser with no session; the Reviewer signed in to the live preview, shown the demo's
 // draft there, its link to the document with its type and size, which the public site, its list, its feed and its
 // search leave out, refused by the editor, and
@@ -44,7 +45,7 @@
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
+import { addColleague, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -180,6 +181,8 @@ async function visiting(run, { label, full }) {
       say(`${label}: ${result.users.colleague} chose a password by the mail's link, set up a second factor in the editor's sign-in window, and beside the recovery key clicked "${result.goOn.words}" (${result.goOn.lang}), which closed the window with the editor signed in`);
       result.searchesWithoutResults = await searchesWithoutResults(first.page, NAME);
       say(`${label}: a search for "${result.searchesWithoutResults.words}" found nothing twice, the web server logged it twice, and the Admin's Searches without results page counts it ${result.searchesWithoutResults.count} times, and lists no "battery"`);
+      result.libraryTitles = await libraryTitles(NAME, first.page);
+      say(`${label}: the editor's document library lists each document by its title, and its form shows the title in each language: ${result.libraryTitles.join('; ')}`);
     }
 
     // The Editor, the preview, and a save.
