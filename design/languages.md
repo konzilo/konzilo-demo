@@ -146,7 +146,7 @@ As a Swedish editor at a Swedish energy company writes for the operations, prope
 - **A table** keeps its caption as its title above it, and its note under it: `Källa: …` for a source, `Anm.: …` for how to read the figures.
 - **Names stay as they are:** the companies (Ampfield Energy AB, Norrvik Logistics, Brantevik Foods, Lindhagen Furniture, Westerport Retail Parks, Kessel Packaging), Ampfield Pilot, the people. A name ending in s, x or z takes no genitive s: `Norrvik Logistics anläggningar`, `Kessel Packagings batteri`.
 - **Places in Swedish:** Göteborg, Malmö, Jönköping, Värnamo, Skåne, Rotterdam, Dordrecht, Leeds; Sverige, Danmark, Nederländerna, Storbritannien, norra England.
-- **The sample report** is in English. A Swedish link to it says so: `ett exempel på en rapport (på engelska)`.
+- **The sample report** is in English. A Swedish link to it says so: `ett exempel på en rapport (på engelska)`. Its title, which the editor's document library shows, is in both languages (`design/documents/sample-site-assessment-report.json`, by locale): `Site assessment report: a sample`, `Rapport från ett platsbesök: ett exempel`.
 
 ### Words
 

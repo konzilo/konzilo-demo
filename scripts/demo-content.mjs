@@ -416,6 +416,13 @@ async function makeSource(site, out) {
     if (!existsSync(join(DOCUMENTS, `${slug}.json`))) stop(`design/documents/${name} has no facts, ${slug}.json, beside it`);
     const { title, pages, cover, ...rest } = JSON.parse(readFileSync(join(DOCUMENTS, `${slug}.json`), 'utf8'));
     if (Object.keys(rest).length > 0) stop(`design/documents/${slug}.json: holds a title, a page count and a cover, not ${Object.keys(rest).join(', ')}`);
+    // Its title is one text, the title in every language, or one by locale, a text in each of the site's languages,
+    // as the entry's title is written either way (the core's content-format.md, Source files).
+    const locales = languages.map((language) => language.locale);
+    const titled = (text) => typeof text === 'string' && text.trim() !== '';
+    if (!(titled(title) || (title !== null && typeof title === 'object' && !Array.isArray(title) && same(Object.keys(title).sort(), [...locales].sort()) && Object.values(title).every(titled)))) {
+      stop(`design/documents/${slug}.json: its title is one text, or a text by locale in each of ${locales.join(', ')}`);
+    }
     const bytes = readFileSync(join(DOCUMENTS, name));
     const original = `documents/${slug}-${createHash('sha256').update(bytes).digest('hex').slice(0, 10)}.pdf`;
     const id = idOf('document-library', slug);

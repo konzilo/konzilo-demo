@@ -1,5 +1,8 @@
 {
-  "title": "Site assessment report: a sample",
+  "title": {
+    "en_GB": "Site assessment report: a sample",
+    "sv_SE": "Rapport från ett platsbesök: ett exempel"
+  },
   "pages": 4,
   "cover": { "src": "image:cover-sample-site-assessment-report", "alt": "" }
 }
