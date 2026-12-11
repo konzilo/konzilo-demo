@@ -237,14 +237,18 @@ export async function anArticle(index = 0, tag = LANGUAGES[0].tag) {
   return { title: decode(/<title>([\s\S]*?)<\/title>/.exec(item)[1]).trim(), link: decode(/<link>([\s\S]*?)<\/link>/.exec(item)[1]).trim() };
 }
 
-// A tab of the live preview, until it shows a page of the site and not the gate's own, within `withinMs`.
+// A tab of the live preview, until it shows a page of the site and not the gate's own, within `withinMs`. The gate's
+// pages that say the preview is starting or preparing a moment have a `main` too, and load themselves again a little
+// later, which aborts a move the tab is asked to make meanwhile; so the tab is shown once its title is none of theirs.
+const GATE_TITLES = /^(Starting the preview|Preparing this moment)$/;
 export async function previewTab(context, withinMs = 240_000) {
   const tab = await context.newPage();
   const opened = Date.now();
   await tab.goto(`${origin('preview')}/`, { timeout: withinMs });
   for (;;) {
     const html = await tab.content().catch(() => '');
-    if (/<main[\s>]/.test(html) && !/Starting the preview/i.test(html)) break;
+    const title = await tab.title().catch(() => '');
+    if (/<main[\s>]/.test(html) && !/Starting the preview/i.test(html) && !GATE_TITLES.test(title.trim())) break;
     if (Date.now() - opened > withinMs) failed(`the preview did not show a page within ${withinMs / 1000} s: ${tab.url()}`);
     await tab.waitForTimeout(500);
   }
