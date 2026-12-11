@@ -117,9 +117,6 @@ const forgejoApi = async (method, path, body) => {
   if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${await answer.text()}`);
 };
 
-// Forgejo's settings from compose.yaml with this image's: its SMTP server the mailbox on the loopback.
-const forgejoSettings = (environment = process.env) => ({ ...environment, ...ENVIRONMENT, KONZILO_FORGEJO_SMTP_ADDR: '127.0.0.1' });
-
 // Each form's recipient, kept in the service's data through the core's own store, as the Mail page keeps an Admin's
 // (the core's src/service/mail-admin.js), with no retention of its own; the mail's settings are left unkept, so that
 // the Mail page starts at the local mailbox, as on a local copy. The store is made here, so every copy shares its key,
@@ -148,10 +145,10 @@ async function prepare() {
   copyFileSync('/konzilo/compose/forgejo/no-password', `${SECRETS}/forgejo-smtp-password`);
 
   // Forgejo's setup, as Compose's forgejo-init does it with the core's init.sh, from an app.ini written from the
-  // settings compose.yaml gives Forgejo. Its SMTP server is the mailbox on the loopback: Forgejo, a program of its
-  // own that the editors' service's lookups do not reach (mailbox-host.mjs), finds no `mailbox` in one container.
+  // settings compose.yaml gives Forgejo. Its SMTP server is the mailbox on the loopback, as the image's settings
+  // name it to the editors' service too (programs.mjs).
   for (const folder of [FORGEJO_ENVIRONMENT.HOME, FORGEJO_ENVIRONMENT.GITEA_TEMP]) mkdirSync(folder, { recursive: true, mode: 0o700 });
-  writeAppIni({ composeFile: '/konzilo/compose/compose.yaml', out: FORGEJO_INI, environment: forgejoSettings() });
+  writeAppIni({ composeFile: '/konzilo/compose/compose.yaml', out: FORGEJO_INI, environment: { ...process.env, ...ENVIRONMENT } });
   const forgejoEnvironment = { ...process.env, ...FORGEJO_ENVIRONMENT };
   // The editor's origin, which Compose gives forgejo-init alone, and which init.sh writes into the core's footer, the
   // link beside a recovery key that goes on to the editor (Konzilo 0.35.0, ADR 0007).

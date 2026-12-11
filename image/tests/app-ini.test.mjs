@@ -53,17 +53,15 @@ describe('app.ini', () => {
     assert.equal(settings['cron.gc_lfs'].OLDER_THAN, '1m');
   });
 
-  test('has Forgejo send its mail by SMTP to the local mailbox, with no password, as a local copy\'s .env has it', () => {
+  test('has Forgejo send its mail by SMTP to the local mailbox on the loopback, with no password, at the editors\' service\'s address of it', () => {
     const settings = settingsOf(compose, { environment: ENVIRONMENT, user: 'node', read: () => '' });
     assert.equal(settings.mailer.ENABLED, 'true');
     assert.equal(settings.mailer.PROTOCOL, 'smtp');
-    assert.equal(settings.mailer.SMTP_ADDR, 'mailbox');
+    assert.equal(settings.mailer.SMTP_ADDR, '127.0.0.1');
     assert.equal(settings.mailer.SMTP_PORT, '1025');
+    assert.equal(`${settings.mailer.SMTP_ADDR}:${settings.mailer.SMTP_PORT}`, ENVIRONMENT.KONZILO_PEER_MAILBOX);
     assert.equal(settings.mailer.PASSWD, '');
     assert.equal('PASSWD__FILE' in settings.mailer, false);
-    // prepare.mjs gives Forgejo the loopback's address, since one container has no network that names `mailbox`.
-    const prepared = settingsOf(compose, { environment: { ...ENVIRONMENT, KONZILO_FORGEJO_SMTP_ADDR: '127.0.0.1' }, user: 'node', read: () => '' });
-    assert.equal(prepared.mailer.SMTP_ADDR, '127.0.0.1');
   });
 
   test('gives a key ending in __FILE the content of the file it names, as environment-to-ini does', () => {

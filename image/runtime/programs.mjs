@@ -55,14 +55,15 @@ export const ENVIRONMENT = {
   KONZILO_FORGEJO_ORIGIN: origin(PORTS.git),
   KONZILO_PREVIEW_ORIGIN: origin(PORTS.preview),
   // A local copy's mail, as the core's site template writes its .env: it lands in the local mailbox, which sends
-  // none on. KONZILO_PORT_MAIL is the port of its page; Forgejo, which mails a colleague the Admin adds on the Users
-  // page, sends by SMTP to `mailbox` at 1025, the name the editors' service is told too, by which its Users page
-  // knows that Forgejo's mail lands in the mailbox. Forgejo itself is given the loopback's address in its app.ini
-  // (prepare.mjs), since in one container no network names `mailbox`.
+  // none on. KONZILO_PORT_MAIL is the port of its page. The mailbox takes SMTP on the container's loopback, which
+  // the editors' service is told by KONZILO_PEER_MAILBOX, where Compose's default is `mailbox:1025`, its service's
+  // name; Forgejo, which mails a colleague the Admin adds on the Users page, sends to the same host and port, by
+  // which the Users page knows that Forgejo's mail lands in the mailbox (the core's compose/README.md, A local
+  // copy's mailbox).
   KONZILO_PORT_MAIL: String(MAIL_PORT),
   KONZILO_FORGEJO_MAIL: 'true',
   KONZILO_FORGEJO_MAIL_PROTOCOL: 'smtp',
-  KONZILO_FORGEJO_SMTP_ADDR: 'mailbox',
+  KONZILO_FORGEJO_SMTP_ADDR: '127.0.0.1',
   KONZILO_FORGEJO_SMTP_PORT: String(MAILBOX_SMTP_PORT),
   ASTRO_TELEMETRY_DISABLED: '1',
   // The builder asks each video's service what it says of a video a saved post embeds, for the structured data, as
@@ -74,6 +75,7 @@ export const ENVIRONMENT = {
   KONZILO_PEER_EDITORS: 'http://127.0.0.1:4100',
   KONZILO_PEER_VISITORS: 'http://127.0.0.1:4200',
   KONZILO_PEER_PREVIEW: 'http://127.0.0.1:4000',
+  KONZILO_PEER_MAILBOX: `127.0.0.1:${MAILBOX_SMTP_PORT}`,
   KONZILO_LISTEN: '127.0.0.1',
   KONZILO_WEBHOOK_HOST: 'loopback',
 };
@@ -170,13 +172,11 @@ export const PROGRAMS = {
     ready: answers('http://127.0.0.1:4200/health'),
   },
   // The editors' service mails the forms' submissions and a personal share link through the Mail page's settings,
-  // which, where Compose gives it the local mailbox's page, KONZILO_LOCAL_MAILBOX, start at the mailbox by its name in
-  // Compose's network, `mailbox`, a name the core fixes and no setting moves (its src/service/local-mailbox.js). In
-  // one container no network names it, so the service is started with mailbox-host.mjs, which has its own lookups
-  // find `mailbox` on the loopback, where Mailpit takes SMTP.
+  // which, where Compose gives it the local mailbox's page, KONZILO_LOCAL_MAILBOX, start at the mailbox, at
+  // KONZILO_PEER_MAILBOX, on the loopback, where Mailpit takes SMTP.
   editors: {
     label: "the editors' service",
-    command: ['node', '--import', `${DEMO}mailbox-host.mjs`, '/konzilo/bin/konzilo-service.js', 'editors'],
+    command: ['node', '/konzilo/bin/konzilo-service.js', 'editors'],
     environment: { KONZILO_FOLDER_SECRET: '/editors-secret', KONZILO_LOCAL_MAILBOX: origin(MAIL_PORT) },
     ready: answers('http://127.0.0.1:4100/health'),
   },

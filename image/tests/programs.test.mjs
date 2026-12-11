@@ -106,16 +106,15 @@ describe('the start', () => {
     assert.notEqual(PROGRAMS.mailbox.background, true, 'the ready line waits for it');
   });
 
-  test('has the editors\' service and Forgejo mail the local mailbox, as a local copy\'s .env has it, and no mail written to a log', () => {
+  test('has the editors\' service and Forgejo mail the local mailbox on the loopback, by the core\'s setting, and no mail written to a log', () => {
     const editors = environmentOf(PROGRAMS.editors, {});
     assert.equal(editors.KONZILO_LOCAL_MAILBOX, 'http://localhost:8084');
-    assert.equal(editors.KONZILO_FORGEJO_SMTP_ADDR, 'mailbox');
-    assert.equal(editors.KONZILO_FORGEJO_SMTP_PORT, '1025');
+    assert.equal(editors.KONZILO_PEER_MAILBOX, '127.0.0.1:1025');
+    assert.equal(`${editors.KONZILO_FORGEJO_SMTP_ADDR}:${editors.KONZILO_FORGEJO_SMTP_PORT}`, editors.KONZILO_PEER_MAILBOX, 'Forgejo\'s SMTP server is the mailbox\'s address, so the Users page says its mail lands there');
     assert.equal(editors.KONZILO_FORGEJO_MAIL, 'true');
     assert.equal(editors.KONZILO_FORGEJO_MAIL_PROTOCOL, 'smtp');
     assert.equal('KONZILO_MAIL_TO_LOG' in editors, false);
-    assert.deepEqual(PROGRAMS.editors.command.slice(0, 2), ['node', '--import']);
-    assert.match(PROGRAMS.editors.command[2], /\/mailbox-host\.mjs$/);
+    assert.deepEqual(PROGRAMS.editors.command, ['node', '/konzilo/bin/konzilo-service.js', 'editors']);
   });
 
   test('gives each form the site description declares a fictional recipient at example.com', async () => {
@@ -123,29 +122,5 @@ describe('the start', () => {
     const { forms } = JSON.parse(await readFile(new URL('../../site-description.json', import.meta.url), 'utf8'));
     assert.deepEqual(Object.keys(FORM_RECIPIENTS).sort(), Object.keys(forms).sort());
     for (const address of Object.values(FORM_RECIPIENTS)) assert.match(address, /^[a-z-]+@example\.com$/);
-  });
-});
-
-describe('the mailbox\'s name', () => {
-  test('has the service\'s lookups find `mailbox` on the loopback, and every other name as before', async () => {
-    const dns = (await import('node:dns')).default;
-    await import('../runtime/mailbox-host.mjs');
-    const found = await new Promise((resolve, reject) => dns.lookup('mailbox', { family: 4 }, (error, address) => (error ? reject(error) : resolve(address))));
-    assert.equal(found, '127.0.0.1');
-    assert.equal((await dns.promises.lookup('mailbox', { family: 4 })).address, '127.0.0.1');
-    assert.equal((await dns.promises.lookup('localhost', { family: 4 })).address, '127.0.0.1');
-    const { connect, createServer } = await import('node:net');
-    const server = createServer((socket) => socket.end('220 here\r\n'));
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    try {
-      const greeting = await new Promise((resolve, reject) => {
-        const socket = connect({ host: 'mailbox', port: server.address().port });
-        socket.on('data', (data) => resolve(String(data)));
-        socket.on('error', reject);
-      });
-      assert.equal(greeting, '220 here\r\n');
-    } finally {
-      server.close();
-    }
   });
 });
