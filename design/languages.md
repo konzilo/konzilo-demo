@@ -256,7 +256,7 @@ Each settled by the agent who built the site in two languages, a choice Thomas m
 - **The slogan** is a setting of the site's own, `slogan`, in each language, which the header shows in place of the design file's; a language without one shows none (settled by a consultant for Thomas on 2026-12-04).
 - **The Swedish vacancies' crosshead** on how to apply is "Så söker du", the action's words, where the translation had "Ansökan".
 - **The portraits' alt texts** in Swedish are the people's names, as in English.
-- **Konzilo Design's words in Swedish:** "Brödsmulor", "Innehåll", "I den här artikeln", "Läs mer", "Sök", "Visa", "inlägg", "Kategori", "Ämne", "Skribent", "Visar {count} av {total} {noun}", "Hoppa till innehållet", "Stäng sökrutan", "Språk".
+- **Konzilo Design's words in Swedish:** "Brödsmulor", "Innehåll", "Se även", "I den här artikeln", "Läs mer", "Sök", "Visa", "inlägg", "Kategori", "Ämne", "Skribent", "Visar {count} av {total} {noun}", "Hoppa till innehållet", "Stäng sökrutan", "Språk".
 - **The start page's slug** in each language is made from its name in breadcrumbs, `home` and `startsida`, as the core makes one.
 - **A publishing set** is said in the English demo content alone, since the source holds it by the posts' IDs, which their translations share.
 
