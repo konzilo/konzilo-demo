@@ -299,7 +299,8 @@ export async function save(page, name, withinMs = 300_000, index = 0, tag = LANG
 
 // The posts of the source repository as the image's seed made them, read in the container through Forgejo, with
 // the core's own YAML reader: each with its collection, its language's tag on a site in several languages, title, main
-// headline, status, date and the address the site gives it, below its language's prefix on a site in several.
+// headline, status, date, ID, slug and parent, and the address the site gives it, below its language's prefix on a
+// site in several, after its parents' slugs where its type's address takes a path.
 export function sourcePosts(name) {
   const script = `
     import { readFileSync } from 'node:fs';
@@ -325,8 +326,21 @@ export function sourcePosts(name) {
       const language = several ? folder : null;
       const template = kind.address && typeof kind.address === 'object' ? kind.address[language.replace('-', '_')] : kind.address;
       const prefix = several ? '/' + language.split('-')[0].toLowerCase() : '';
-      const address = template && fields.slug ? prefix + template.replace('{slug}', fields.slug).replace('{path}', fields.slug) : null;
-      posts.push({ path, collection, language, title: fields.title, headline: fields.headline ?? null, status: fields.status, date: fields.date ? new Date(fields.date).toISOString() : null, address });
+      const id = path.split('/').at(-1).replace(/\\.md$/, '');
+      posts.push({ path, collection, language, title: fields.title, headline: fields.headline ?? null, status: fields.status, date: fields.date ? new Date(fields.date).toISOString() : null, id, slug: fields.slug ?? null, parent: fields.parent ?? null, template, prefix });
+    }
+    // A post's address: its slug in its type's, or, where the type's address takes a path, the slugs of its parents
+    // in its language before its own.
+    for (const post of posts) {
+      let path = post.slug;
+      for (let at = post, seen = 0; post.template?.includes('{path}') && at.parent && seen < 20; seen += 1) {
+        at = posts.find((one) => one.collection === post.collection && one.language === post.language && one.id === at.parent);
+        if (!at?.slug) break;
+        path = at.slug + '/' + path;
+      }
+      post.address = post.template && post.slug ? post.prefix + post.template.replace('{slug}', post.slug).replace('{path}', path) : null;
+      delete post.template;
+      delete post.prefix;
     }
     process.stdout.write(JSON.stringify(posts));
   `;
@@ -497,6 +511,102 @@ export async function publishingSets(name, page) {
     shown.push(members.map((member) => `"${member.title}"`).join(' with '));
   }
   return shown;
+}
+
+// The coming versions of the source repository as the image's seed made them (Konzilo's ADR 0098), each a file in
+// the folder beside its post's collection, `pages-coming/` beside `pages/`: each with its path, its collection's, its
+// language's tag, its ID, its own title, its status, its moment where it is scheduled, the ID of its post under
+// `versionOf`, its body's lines of prose, and its post, as sourcePosts() gives it, with its own body's lines of prose.
+// A line of prose is one of a body without a list item's marker that is no directive, heading, picture, table or
+// quotation, and that holds no link, mark of emphasis or markup, which the page writes otherwise.
+const proseOf = (text) => new Set(text.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n').map((line) => line.trim().replace(/^[-*] /, '')).filter((line) => line.length >= 12 && !/^[:#!|<>]/.test(line) && !/[[\]*_{}<|`]/.test(line)));
+function comingVersionsOf(name) {
+  const posts = sourcePosts(name);
+  const value = (text, key) => {
+    const line = new RegExp(`^${key}: (.+)$`, 'm').exec(/^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '')?.[1];
+    return line === undefined ? null : line.startsWith('"') ? JSON.parse(line) : line;
+  };
+  return Object.values(DESCRIPTION.types).flatMap((type) => sourceFiles(name, `${type.collection}-coming/`).map(({ path, text }) => {
+    const [folder, language] = path.split('/');
+    const collection = folder.slice(0, -'-coming'.length);
+    const versionOf = value(text, 'versionOf');
+    const post = posts.find((one) => one.path === `${collection}/${several ? `${language}/` : ''}${versionOf}.md`) ?? failed(`the coming version ${path} names ${versionOf}, which is no post of the source in its language`);
+    const [postFile] = sourceFiles(name, post.path);
+    return { path, collection, language: several ? language : null, id: path.split('/').at(-1).replace(/\.md$/, ''), title: value(text, 'title'), status: value(text, 'status'), moment: value(text, 'moment'), versionOf, prose: proseOf(text), post: { ...post, prose: proseOf(postFile.text) } };
+  }));
+}
+
+// What the image holds of coming versions: the seed made a draft one and a scheduled one, each in every language, of a
+// published post; the public site shows each post at its address as it is published, with each line of prose its own
+// source file alone holds and none its coming version alone holds; each post's form in the editor, on `page`, signed
+// in, lists its coming version; and the editor's Publishing page lists each, in each language, in its part Coming
+// versions. Gives each as its post's address with how the version stands.
+export async function comingVersions(name, page) {
+  const versions = comingVersionsOf(name);
+  for (const status of ['draft', 'scheduled']) {
+    const these = versions.filter((one) => one.status === status);
+    if (these.length === 0) failed(`the seed made no coming version that is ${status === 'draft' ? 'a draft' : 'scheduled'}, though the demo content holds one`);
+    for (const language of several ? LANGUAGES.map((one) => one.tag) : [null]) {
+      if (!these.some((one) => one.language === language)) failed(`the seed made no coming version that is ${status === 'draft' ? 'a draft' : 'scheduled'} in ${language}`);
+    }
+  }
+  const shown = [];
+  for (const version of versions) {
+    const { post } = version;
+    if (post.status !== 'published') failed(`the coming version ${version.path} is of "${post.title}", which is ${post.status}, not published`);
+    if (version.status === 'scheduled' && !(Date.parse(version.moment) > Date.now())) failed(`the coming version ${version.path} is scheduled for ${version.moment}, which is not ahead`);
+    const answer = await fetch(`${origin('site')}${post.address}`);
+    if (answer.status !== 200) failed(`"${post.title}", which ${version.path} is a coming version of, answers ${answer.status} at ${post.address} on the public site`);
+    const words = (await answer.text()).replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (_, entity) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' })[entity]).replace(/\s+/g, ' ');
+    const own = [...post.prose].filter((line) => !version.prose.has(line));
+    const its = [...version.prose].filter((line) => !post.prose.has(line));
+    if (its.length === 0) failed(`the coming version ${version.path} says no line of prose its post does not, so the check cannot tell them apart`);
+    const missing = own.filter((line) => !words.includes(line));
+    if (missing.length > 0) failed(`the public site's ${post.address} does not say what "${post.title}" says as it is published: ${missing.join(' / ')}`);
+    const early = its.filter((line) => words.includes(line));
+    if (early.length > 0) failed(`the public site's ${post.address} says what ${version.path}, a coming version, alone says: ${early.join(' / ')}`);
+    // The post's form lists the version among its coming versions, by its own ID.
+    await page.goto(`${origin('admin')}/#/collections/${post.collection}/entries/${post.id}`);
+    const row = page.locator(`.konzilo-coming-versions-list li[data-version="${version.id}"]`).first();
+    await row.waitFor({ timeout: 60_000 }).catch(() => failed(`the form of "${post.title}" does not list its coming version ${version.id} under Coming versions`));
+    const listed = (await row.innerText()).replace(/\s+/g, ' ').trim();
+    shown.push({ version, listed });
+  }
+  // The Publishing page's part Coming versions lists each in each language, by its title, as a link to its form.
+  const lines = [];
+  for (const collection of new Set(versions.map((one) => one.collection))) {
+    await page.goto(`${origin('admin')}/#/collections/${collection}`);
+    await page.getByRole('radio', { name: 'Publishing' }).click({ timeout: 60_000 });
+    const part = page.locator('section[data-coming]');
+    await part.waitFor({ timeout: 60_000 }).catch(() => failed(`the Publishing page of ${collection} has no part Coming versions`));
+    for (const { version, listed } of shown.filter((one) => one.version.collection === collection)) {
+      const row = part.getByRole('row').filter({ has: page.getByRole('link', { name: version.title, exact: true }) }).filter({ has: page.locator(`a[href*="${version.id}"]`) });
+      await row.first().waitFor({ timeout: 60_000 }).catch(() => failed(`the Publishing page's Coming versions does not list "${version.title}", ${version.path}`));
+      const words = (await row.first().innerText()).replace(/\s+/g, ' ').trim();
+      if (!(version.status === 'draft' ? /\bdraft\b/i : /\bScheduled\b/).test(words)) failed(`the Publishing page lists ${version.path} as "${words}", not as ${version.status}`);
+      lines.push(`${version.post.address}, ${version.status}${version.moment ? ` for ${version.moment}` : ''}: its form lists "${listed}", and Publishing "${words}"`);
+    }
+  }
+  return lines;
+}
+
+// That the live preview's timeline, in `tab`, a tab of the preview signed in as anyone who may read it, a Reviewer
+// too, has each scheduled coming version's moment, as its post's coming version, on the post's page in each
+// language. Gives each moment as the timeline names it.
+export async function comingTimeline(name, tab) {
+  const found = [];
+  for (const version of comingVersionsOf(name).filter((one) => one.status === 'scheduled')) {
+    await tab.goto(`${origin('preview')}${version.post.address}`, { timeout: 240_000 });
+    const choice = tab.locator('select#moment');
+    await choice.waitFor({ state: 'attached', timeout: 240_000 }).catch(() => failed(`the live preview shows no timeline on ${version.post.address}`));
+    const options = await choice.locator('option').evaluateAll((all) => all.map((option) => ({ value: option.value, text: option.textContent })));
+    const at = options.find((option) => Date.parse(option.value) === Date.parse(version.moment));
+    if (!at) failed(`the live preview's timeline on ${version.post.address} has no ${version.moment}, the moment of ${version.path}: ${options.map((option) => option.text).join(' | ')}`);
+    if (!at.text.includes('(coming version)')) failed(`the live preview's timeline names ${version.moment} "${at.text}", not as a coming version`);
+    found.push(`${version.post.address}: "${at.text}"`);
+  }
+  if (found.length === 0) failed('the seed made no scheduled coming version for the timeline to show');
+  return found;
 }
 
 // The site's own redirect rule, an address it no longer uses, `from`, answering with a permanent redirect to `to`;

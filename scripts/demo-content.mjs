@@ -12,7 +12,11 @@
 // know how to carry over. A scheduled post's file is the one the intake writes once its moment has come; demo-content/
 // holds it, and a build leaves it out until then. A draft's file is the one the intake writes for it published, with
 // `status: draft` after its title and no date, as the core's demo content holds a draft (its content-format.md);
-// Compose's seed makes it a draft, which only the live preview shows, and a build leaves it out.
+// Compose's seed makes it a draft, which only the live preview shows, and a build leaves it out. A coming version of
+// a published post, a file in the folder beside its post's, `pages-coming/` beside `pages/`, is its post's content
+// file as the intake writes it with the version gone out, with `versionOf`, `status: draft` or `moment` after its
+// title, in the folder beside the post's collection in demo-content/, as the core's demo content holds one (its
+// site-template/README.md); Compose's seed makes it a coming version, and a build leaves the folder out.
 //
 //   node scripts/demo-content.mjs            make demo-content/ again, and remove content/ if it was a copy
 //   node scripts/demo-content.mjs --force    the same, even where nothing it is made from has changed
@@ -108,6 +112,16 @@ const CHOICES = ['headerActionPage', 'articleMorePage', 'caseStudyMorePage', 'ca
 
 // Where a post of each kind is in design/content/, by the folder, and the post type it is.
 const POST_FOLDERS = { pages: 'page', canvases: 'canvas', industries: 'industry', articles: 'article', 'case-studies': 'case-study', jobs: 'job', offices: 'office', bands: 'band' };
+// The folder of a post folder's coming versions, the core's: the post folder's name with this after it, `pages-coming`.
+const COMING = '-coming';
+const comingFolder = (folder) => folder.endsWith(COMING) && Object.hasOwn(POST_FOLDERS, folder.slice(0, -COMING.length));
+// A coming version's moment, as design/content/ gives it: a span of time from the seeding, as ISO 8601 writes a
+// duration, in whole weeks, days, hours and minutes, `P52W`, which Compose's seed counts from the minute it seeds
+// (spanOf() in the core's src/demo-source.js).
+const SPAN = /^P(?=\d|T\d)(?:\d+W)?(?:\d+D)?(?:T(?=\d)(?:\d+H)?(?:\d+M)?)?$/;
+// What a coming version holds that design/content/ does not let it say, since it takes each from its post or has none:
+// its type, address and slug are its post's, its date its post's, and it is published with no other post.
+const NOT_IN_A_VERSION = ['type', 'address', 'slug', 'date', 'modified', 'publishedWith'];
 // The types whose posts design/content/ gives no date, as no visitor reads one: a page, a canvas and an industry's page.
 // Each takes the moment the content is made at, as an insert does.
 const UNDATED = new Set(['page', 'canvas', 'industry']);
@@ -308,9 +322,15 @@ async function makeSource(site, out) {
   const terms = new Map(Object.values(site.taxonomies).map((taxonomy) => [taxonomy.name, new Map()]));
   // The posts, each translation with its place, address and ID, its original's ID.
   const posts = [];
+  // The coming versions' files of the main language, each taken once every post is.
+  const comingFiles = [];
   for (const path of [...mainFiles].sort()) {
     if (MAIN_ONLY.has(path) || EACH_LANGUAGE.has(path)) continue;
     const [folder] = path.split('/');
+    if (comingFolder(folder)) {
+      comingFiles.push(path);
+      continue;
+    }
     const taxonomy = taxonomyOfFolder(folder);
     if (taxonomy) {
       const slug = /^[^/]+\/([a-z0-9_-]+)\.json$/.exec(path)?.[1] ?? stop(`${path}: a term is <collection>/<slug>.json`);
@@ -493,21 +513,12 @@ async function makeSource(site, out) {
   const termId = (taxonomy, slug, where) => (terms.get(taxonomy.name).get(slug) ?? stop(`${where}: names the ${taxonomy.name} ${slug}, which design/content/${taxonomy.collection}/ has not got`)).id;
   const sourceFile = (post) => `${post.type.collection}/${post.language.tag}/${post.id}.md`;
 
-  for (const post of posts) {
-    const { path, type, fields, place } = post;
+  // A post's fields in design/content/ as an editor's save holds them, put into `written` after its title, slug,
+  // parent, status and date, `date`, beside which its own day of last change is left out; and the post's eyebrow and
+  // translation key. A coming version's are its post's next ones, taken alike.
+  const savedFields = (post, written, date) => {
+    const { path, type, fields } = post;
     const fieldsOf = new Map(type.fields.map((field) => [field.name, field]));
-    const written = { title: fields.title ?? stop(`${path}: has no title`), slug: place.split('/').at(-1) };
-    if (post.parent) written.parent = post.parent;
-    // A draft, which design/content/ marks as demo content does, `status: draft` and no date, is saved as a draft.
-    if (fields.status !== undefined && fields.status !== 'draft') stop(`${path}: its status is ${fields.status}; design/content/ marks a draft alone, by status: draft`);
-    post.draft = fields.status === 'draft';
-    if (post.draft && fields.date !== undefined) stop(`${path}: a draft has no date, since it has not been published`);
-    const date = post.draft ? null : fields.date ?? (UNDATED.has(type.name) || !type.address ? DEMO_MOMENT : stop(`${path}: a ${type.name} has its date`));
-    // A post dated after the moment the content is made at is scheduled for its date, as an editor's save of it says;
-    // every other post but a draft is published.
-    post.scheduled = date !== null && new Date(date) > new Date(DEMO_MOMENT) ? date : null;
-    written.status = post.draft ? 'draft' : post.scheduled ? 'scheduled' : 'published';
-    if (date !== null) written.date = date;
     for (const [key, value] of Object.entries(fields)) {
       if (['type', 'address', 'title', 'date', 'status', ...OWN_KEYS].includes(key)) continue;
       if (key === 'modified') {
@@ -549,7 +560,71 @@ async function makeSource(site, out) {
     const eyebrowFrom = EYEBROW_FROM[type.name];
     if (eyebrowFrom && written.eyebrow === undefined && written[eyebrowFrom] !== undefined) written.eyebrow = written[eyebrowFrom];
     if (post.key) written.translationKey = post.key;
-    write(sourceFile(post), postFile(written, bodyOf(post)), path);
+    return written;
+  };
+
+  for (const post of posts) {
+    const { path, type, fields, place } = post;
+    const written = { title: fields.title ?? stop(`${path}: has no title`), slug: place.split('/').at(-1) };
+    if (post.parent) written.parent = post.parent;
+    // A draft, which design/content/ marks as demo content does, `status: draft` and no date, is saved as a draft.
+    if (fields.status !== undefined && fields.status !== 'draft') stop(`${path}: its status is ${fields.status}; design/content/ marks a draft alone, by status: draft`);
+    post.draft = fields.status === 'draft';
+    if (post.draft && fields.date !== undefined) stop(`${path}: a draft has no date, since it has not been published`);
+    const date = post.draft ? null : fields.date ?? (UNDATED.has(type.name) || !type.address ? DEMO_MOMENT : stop(`${path}: a ${type.name} has its date`));
+    post.date = date;
+    // A post dated after the moment the content is made at is scheduled for its date, as an editor's save of it says;
+    // every other post but a draft is published.
+    post.scheduled = date !== null && new Date(date) > new Date(DEMO_MOMENT) ? date : null;
+    written.status = post.draft ? 'draft' : post.scheduled ? 'scheduled' : 'published';
+    if (date !== null) written.date = date;
+    write(sourceFile(post), postFile(savedFields(post, written, date), bodyOf(post)), path);
+  }
+
+  // The coming versions of published posts (Konzilo's ADR 0098), each a file in the folder beside its post's, as
+  // `pages-coming/` is beside `pages/`, under a name of its own, its translation at the same path in each other
+  // language's folder, as a post's is. It holds the whole of what its post is then to hold, but its type, address,
+  // slug and date, which are its post's, and says three things a post does not, the same in each language: its post,
+  // `versionOf`, by the post's file in design/content/, the main language's, as `publishedWith` names one; and
+  // `status: draft`, for a draft, or `moment`, for a scheduled one, a span of time from the seeding. Its source here
+  // is its post's, with its own fields and body: the post as it will be once the version has gone out, which the
+  // intake is to take as it takes the post, and which main() makes the coming version's file of the demo content.
+  const versions = [];
+  for (const path of comingFiles.sort()) {
+    const [folder] = path.split('/');
+    const postFolder = folder.slice(0, -COMING.length);
+    const type = typeOf(POST_FOLDERS[postFolder]);
+    const name = /^[^/]+\/([a-z0-9-]+)\.md$/.exec(path)?.[1] ?? stop(`design/content/${path}: a coming version is ${folder}/<name>.md`);
+    let original = null;
+    for (const language of languages) {
+      const at = `${folderOf(language)}${path}`;
+      const { fields: { versionOf, status, moment, ...fields }, body } = readPost(at);
+      const said = { versionOf, status, moment };
+      if (original) {
+        if (!same(said, original.said)) stop(`${at}: its versionOf, status and moment must be its original's, ${path}'s`);
+        const extra = Object.keys(fields).filter((key) => !Object.hasOwn(original.fields, key));
+        if (extra.length > 0) stop(`${at}: holds ${extra.join(', ')}, which its original, ${path}, has not got`);
+      }
+      const taken = NOT_IN_A_VERSION.filter((key) => Object.hasOwn(fields, key));
+      if (taken.length > 0) stop(`${at}: holds ${taken.join(', ')}, which a coming version takes from its post, or has none of`);
+      const named = typeof versionOf === 'string' && versionOf.startsWith(`${postFolder}/`) ? versionOf : stop(`${at}: names its post under versionOf, by the post's file in design/content/, the main language's, one of ${postFolder}/`);
+      const mainPost = posts.find((one) => one.language.main && one.path === named) ?? stop(`${at}: versionOf names ${named}, which is no post of design/content/`);
+      const post = posts.find((one) => one.language === language && one.id === mainPost.id);
+      if (post.notFound || post.address === '/') stop(`${at}: versionOf names ${named}, the page for addresses not found or the start page, whose coming versions this script does not carry over`);
+      if (post.draft || post.scheduled) stop(`${at}: versionOf names ${named}, which is ${post.draft ? 'a draft' : `scheduled for ${post.scheduled}`}, and only a published post has a coming version`);
+      if (status !== undefined && status !== 'draft') stop(`${at}: its status is ${status}; a coming version is a draft, status: draft, or scheduled for its moment`);
+      if (status === undefined && moment === undefined) stop(`${at}: a coming version is a draft, status: draft, or scheduled, with its moment, a span of time from the seeding, such as moment: P52W`);
+      if (moment !== undefined && !(typeof moment === 'string' && SPAN.test(moment))) stop(`${at}: its moment, ${moment}, is no span of time in whole weeks, days, hours and minutes, such as P52W, which the seed counts from the minute it seeds`);
+      const version = { path: at, original: original?.path ?? path, language, type, fields, body, place: post.place, address: post.address, key: post.key, id: post.id, of: post, draft: status === 'draft', moment: moment ?? null, said };
+      original ??= version;
+      const written = { title: fields.title ?? stop(`${at}: has no title`), slug: post.place.split('/').at(-1) };
+      if (post.parent) written.parent = post.parent;
+      written.status = 'published';
+      if (post.date !== null) written.date = post.date;
+      version.source = postFile(savedFields(version, written, post.date), bodyOf(version));
+      version.file = `${type.collection}${COMING}/${language.tag}/${name}.md`;
+      versions.push(version);
+    }
   }
 
   // The publishing sets, as an Editor's save of a post's form leaves them: each post of the main language that names
@@ -721,7 +796,7 @@ async function makeSource(site, out) {
     post.contentFile = `${post.type.collection}/${post.language.tag}/${post.place}.md`;
     post.publicAddress = post.address === null || post.notFound ? null : prefixed(post.language, post.address);
   }
-  return { left, posts, scheduled: posts.filter((post) => post.scheduled), drafts: posts.filter((post) => post.draft), sets: marking, originals: originals.size, names, languages };
+  return { left, posts, scheduled: posts.filter((post) => post.scheduled), drafts: posts.filter((post) => post.draft), sets: marking, versions, originals: originals.size, names, languages };
 }
 
 // Whether content/ is a copy of the demo content, as a build fills it: every file of it as demo-content/ holds it, and
@@ -734,7 +809,23 @@ function isDemoCopy() {
   if (!inContent.every((path) => inDemo.includes(path) && readFileSync(join(CONTENT, path)).equals(readFileSync(join(DEMO, path))))) return false;
   const ahead = (path) => path.endsWith('.md') && new Date(/^date: (\S+)$/m.exec(readFileSync(join(DEMO, path), 'utf8'))?.[1] ?? 0) > new Date();
   const draft = (path) => path.endsWith('.md') && isDraftFile(readFileSync(join(DEMO, path), 'utf8'));
-  return inDemo.every((path) => held.has(path) || ahead(path) || draft(path));
+  const coming = (path) => path.split('/')[0].endsWith(COMING);
+  return inDemo.every((path) => held.has(path) || ahead(path) || draft(path) || coming(path));
+}
+
+// A post's content file, as the intake writes it with a coming version gone out, as demo content holds the coming
+// version (the core's site-template/README.md, Demo content): without the keys the seed takes from the post, or makes,
+// or leaves out of a coming version's source file, its date, its day of last change, its old addresses, its
+// translation key and its videos' facts; with `status: draft`, `versionOf`, its post's content file, and `moment`
+// after its title, as the version says them; and with each master named from the coming version's own folder.
+function asComingVersion(text, { file, of, draft, moment }) {
+  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? stop(`${of.contentFile}: has no frontmatter`);
+  const lines = match[1].split('\n').filter((line) => !/^(date|modified|status|oldAddresses|translationKey|videoFacts): /.test(line));
+  const title = lines.findIndex((line) => line.startsWith('title: '));
+  if (title === -1) stop(`${of.contentFile}: has no title`);
+  lines.splice(title + 1, 0, ...(draft ? ['status: draft'] : []), `versionOf: ${of.contentFile}`, ...(moment ? [`moment: ${moment}`] : []));
+  const up = '../'.repeat(file.split('/').length - 1);
+  return `---\n${lines.join('\n')}\n---\n${match[2]}`.replace(/(?:\.\.\/)+media\//g, `${up}media/`);
 }
 
 async function main() {
@@ -833,6 +924,39 @@ async function main() {
       }
     }
   }
+  // The file of each coming version, as the intake writes its post's with the version gone out: the source with each
+  // post that has one read from the version's own source, as the post the version makes it, which the intake must
+  // take at the post's address with no refusal and no warning, as it takes the post. The file, as demo content holds a
+  // coming version (asComingVersion()), and the masters it names, join the demo content, from which Compose's seed
+  // makes the coming version of its post, and which a build leaves out of the content it fills (the core's
+  // konzilo-demo-content).
+  if (made.versions.length > 0) {
+    const replaced = join(WORK, 'versions-source');
+    cpSync(source, replaced, { recursive: true });
+    const names = new Map(made.names);
+    for (const version of made.versions) {
+      writeFileSync(join(replaced, version.of.sourceFile), version.source);
+      names.set(version.of.sourceFile, `design/content/${version.path}`);
+    }
+    const gone = join(WORK, 'versions');
+    const fourth = await runIntake({ source: replaced, content: gone });
+    problems.push(...shortfalls(fourth, names, { waiting: made.scheduled.map((post) => ({ file: sourceFile(post), at: post.scheduled })), drafts: made.drafts.map(sourceFile) }).map((line) => `with the coming versions gone out: ${line}`));
+    for (const version of made.versions) {
+      const found = fourth.posts.find((one) => one.file === version.of.sourceFile);
+      if (found?.state === 'live' && found.address !== version.of.publicAddress) problems.push(`moved: ${version.path} would put its post at ${found.address}, not ${version.of.publicAddress}`);
+      const file = version.of.contentFile;
+      if (!existsSync(join(gone, file))) {
+        problems.push(`${version.path}: the intake wrote no ${file} with the coming version gone out`);
+        continue;
+      }
+      const text = asComingVersion(readFileSync(join(gone, file), 'utf8'), version);
+      mkdirSync(dirname(join(content, version.file)), { recursive: true });
+      writeFileSync(join(content, version.file), text);
+      for (const [, name] of text.matchAll(/media\/([^)\s"'\\]+)/g)) {
+        if (!existsSync(join(content, 'media', name))) cpSync(join(gone, 'media', name), join(content, 'media', name));
+      }
+    }
+  }
   // The publishing sets, as demo content says them: each post of the main language that names others lists them under
   // `publishedWith`, by their files in the demo content, at the end of its frontmatter, a key no other content file
   // holds, from which Compose's seed writes the sets, by the posts' IDs, which their translations share, and which a
@@ -858,7 +982,8 @@ async function main() {
   const live = report.posts.filter((post) => post.state === 'live').length;
   const scheduled = made.scheduled.map((post) => `${post.path}, for ${post.scheduled}`).join('; ');
   const drafts = made.drafts.map((post) => post.path).join('; ');
-  console.log(`demo-content: ${live} posts live (${countsOf(report)})${scheduled ? `, ${made.scheduled.length} scheduled (${scheduled})` : ''}${drafts ? `, ${made.drafts.length} draft${made.drafts.length === 1 ? '' : 's'} (${drafts})` : ''}, ${files.length} files, ${masters} masters of ${made.originals} originals; 0 refusals, 0 warnings`);
+  const versions = made.versions.map((version) => `${version.file}, ${version.draft ? 'a draft' : `scheduled ${version.moment} after the seeding`}, of ${version.of.contentFile}`).join('; ');
+  console.log(`demo-content: ${live} posts live (${countsOf(report)})${scheduled ? `, ${made.scheduled.length} scheduled (${scheduled})` : ''}${drafts ? `, ${made.drafts.length} draft${made.drafts.length === 1 ? '' : 's'} (${drafts})` : ''}${versions ? `, ${made.versions.length} coming version${made.versions.length === 1 ? '' : 's'} (${versions})` : ''}, ${files.length} files, ${masters} masters of ${made.originals} originals; 0 refusals, 0 warnings`);
   const { left } = made;
   console.log(`demo-content: left out: ${left.modified.length} days of last change (LEFT_OUT in scripts/demo-content.mjs)`);
 }

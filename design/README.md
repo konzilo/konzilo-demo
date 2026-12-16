@@ -102,6 +102,11 @@ The last column says which pages the design phase drew as mockups. The built sit
 | any other | any other below `/sv/` | Page not found | the 404 page | yes |
 | `/en/go/site-assessment/` | `/sv/kampanj/platsbesok/` | Book a site assessment, with the form `assessment`; kept from search engines and the site's own search | canvas, with no header and footer | yes |
 
+Two published pages have a coming version (Konzilo's ADR 0098), the page's next state saved beside it, which visitors do not see until it goes out and takes the page's place, in both languages, in `content/pages-coming/` and its translation in `content/sv-SE/pages-coming/`:
+
+- **Careers** (`careers-rewritten.md`), a draft: the page being rewritten for electricians and roofers who come from another trade, with the open positions moved up, a section of its own for them, and a line of what is still to be written. A page being rewritten is the commonest coming version a site has, and Careers is the page Ampfield would rewrite as it hires: the published page already says that installers from other trades are trained in their first six months.
+- **Ampfield Pilot** (`ampfield-pilot-new-prices.md`), scheduled: the same page with Pilot's new prices, from €99 per site and month to measure, where it says €95, and €199 to control too, where it says €190, from the moment the version goes out. A price list that changes from a day ahead is the natural scheduled change, and Pilot's prices stand on its page alone, so no other page says otherwise once it is out. Its moment is 52 weeks after the seeding (`P52W`), which Compose's seed counts from the minute it seeds and the image's seed from the minute the image is built, so that it lies ahead in every copy of an image for about a year, as the scheduled posts and the vacancies do.
+
 Two addresses are no page: `/references/`, which the site no longer uses, leads to Customers by a redirect rule of the site's own (`content/redirects.json`); and `/documents/sample-site-assessment-report.pdf` is a sample site assessment report (`documents/`), which the landing page links to, and the draft article on what to have ready for a site assessment.
 
 Also designed: the header with its menu open, with its search box open, and come back over a scrolled page, and the footer revealed at the end of a page, at desktop and phone width.

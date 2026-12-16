@@ -18,7 +18,9 @@
 // the live preview opened in a tab of its own, and a save, timed until it is live on the public site; a post
 // dated after the build scheduled, absent from the public site, its list, its feed and its search, and shown so
 // in the editor's Publishing page in each language, and each member of a publishing set naming the others under
-// "Published with"; the Editor's save of a Swedish translation, timed too; every host refusing a foreign name with 421, and the visitors' service taking a policy's violation
+// "Published with"; each coming version of a published post, a draft and a scheduled one, its post shown on the
+// public site in each language as it is published, its post's form listing it and the Publishing page listing it in
+// each language; the Editor's save of a Swedish translation, timed too; every host refusing a foreign name with 421, and the visitors' service taking a policy's violation
 // report and refusing a consent record it cannot read, and the web server logging an address not found where the
 // editors' service folds it from, and the admin host serving the body field's styles and refusing the list of
 // titles, the people with a role and where the migration steps stand to one not signed in, the public site's /admin
@@ -38,14 +40,14 @@
 // title, its form showing the title in each language; the Editor's share link to the draft in each language, read
 // in a browser with no session; the Reviewer signed in to the live preview, shown the demo's
 // draft there, its link to the document with its type and size, which the public site, its list, its feed and its
-// search leave out, refused by the editor, and
+// search leave out, and the moment of the scheduled coming version on the preview's timeline, refused by the editor, and
 // refused by Forgejo when writing to the source through its API; the memory idle and with the preview and a build running; Ctrl-C, timed; and a start in which a
 // program dies, which the supervisor must name and stop at. The ports 8080-8084 must be free.
 
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
+import { addColleague, comingTimeline, comingVersions, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -209,6 +211,8 @@ async function visiting(run, { label, full }) {
       result.scheduled = scheduled.scheduled;
       result.sets = await publishingSets(NAME, signedIn.page);
       say(`${label}: each member of a publishing set is scheduled, and its form names the others under Published with: ${result.sets.join('; ')}`);
+      result.coming = await comingVersions(NAME, signedIn.page);
+      say(`${label}: each coming version's post is published on the public site as it was published, its form lists the version, and the Publishing page lists it under Coming versions: ${result.coming.join('; ')}`);
       say(`${label}: ${scheduled.scheduled.length === 0 ? `of the ${scheduled.posts} posts the seed made, none is dated after the image was built (${scheduled.built}), so none is scheduled` : `scheduled, absent from the public site, its list, its feed and its search, and shown so on the editor's Publishing page: ${scheduled.scheduled.join('; ')}`}`);
     }
 
@@ -237,6 +241,8 @@ async function visiting(run, { label, full }) {
       say(`${label}: the Reviewer finds the draft in the live preview, which the public site, its list, its feed and its search leave out: ${result.drafts.join('; ')}`);
       result.draftDocuments = await draftDocumentLinks(NAME, shown.tab);
       say(`${label}: in the live preview, ${result.draftDocuments.join('; ')}`);
+      result.comingTimeline = await comingTimeline(NAME, shown.tab);
+      say(`${label}: the live preview's timeline has the scheduled coming version's moment: ${result.comingTimeline.join('; ')}`);
       const editorPage = await reviewerContext.newPage();
       await editorPage.goto(`${origin('admin')}/`);
       const button = editorPage.getByRole('button', { name: /Forgejo/ });

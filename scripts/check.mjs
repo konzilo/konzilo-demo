@@ -8,7 +8,8 @@
 //      post and term of design/content/ in the place of its {slug} in each language, but a post scheduled for a
 //      later moment and a draft, which demo-content/ holds and the build leaves out of the content it fills; the
 //      root leads to the main language's start page, and each page names its counterparts in the other languages
-//      as its hreflang alternates, the main language's as x-default;
+//      as its hreflang alternates, the main language's as x-default; and each coming version of a published post,
+//      which demo-content/ holds and the build leaves out, beside its post's page, built as published;
 //   4. each vacancy's page holds a job posting that has what Google's guide asks of one, its place the office the
 //      vacancy chooses as a Place, and its publisher's country a code (scripts/lib/job-postings.mjs), the contact page
 //      holds every office as a LocalBusiness, and no other page holds either.
@@ -21,7 +22,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { digestOf } from './lib/files.mjs';
+import { digestOf, filesIn } from './lib/files.mjs';
 import { coreModule, DEMO_MOMENT, isDraftFile, ROOT } from './lib/intake.mjs';
 import { graphOf, jobPostingProblems, nodesOf } from './lib/job-postings.mjs';
 
@@ -179,6 +180,54 @@ const surplus = results.filter((one) => one.built && one.leftOut);
 if (surplus.length > 0) fail(`built though the demo content leaves it out: ${surplus.map((one) => one.address).join(', ')}`);
 if (missing.length > 0) fail(`not built: ${missing.map((one) => one.address).join(', ')}`);
 console.log(`check: every address of design/README.md's table is built in ${languages.length} languages, ${results.filter((one) => one.built).length} pages and checks, ${results.filter((one) => one.leftOut?.startsWith('scheduled')).length} scheduled for later and ${results.filter((one) => one.leftOut?.startsWith('a draft')).length} draft left out`);
+
+// The coming versions of design/content/, each a file of a folder beside a post's, `pages-coming/` beside `pages/`, in
+// each language (scripts/demo-content.mjs): demo-content/ holds each, in the folder beside its post's collection,
+// naming its post's content file, a post it holds published; the build leaves every such folder out of content/ and
+// says so of each file, and builds the post's page from the post's own content file, as demo-content/ holds it, so
+// that the page reads as published: with each line of prose its post alone holds, and none its coming version alone
+// holds.
+const comingFolders = (folder) => (existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith('-coming')) : []);
+const designVersions = languages.flatMap((language) => comingFolders(join(DESIGN_CONTENT, folderOf(language))).flatMap((folder) => filesIn(join(DESIGN_CONTENT, folderOf(language), folder)).map((name) => `${folderOf(language)}${folder}/${name}`)));
+const demoVersions = comingFolders(DEMO).flatMap((folder) => filesIn(join(DEMO, folder)).map((name) => `${folder}/${name}`));
+if (demoVersions.length !== designVersions.length) fail(`design/content/ holds ${designVersions.length} coming versions (${designVersions.join(', ')}), and demo-content/ ${demoVersions.length} (${demoVersions.join(', ')})`);
+const inContent = comingFolders(join(ROOT, 'content'));
+if (inContent.length > 0) fail(`the build put ${inContent.join(', ')}, coming versions, into content/`);
+// A body's lines of prose, each without the marker of a list item: no directive, heading, picture, table or quotation,
+// and none that holds a link or a mark of emphasis, which the page writes otherwise.
+const proseOf = (text) => new Set(text.slice(text.indexOf('\n---\n', 4) + 5).split('\n').map((line) => line.trim().replace(/^[-*] /, '')).filter((line) => line.length >= 12 && !/^[:#!|<>]/.test(line) && !/[[\]*_{}<|`]/.test(line)));
+// A built page's words, without its markup, its spaces as one.
+const wordsOf = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (_, name) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' })[name]).replace(/\s+/g, ' ');
+const pageOfFile = (file) => {
+  const [collection, tag, ...rest] = file.replace(/\.md$/, '').split('/');
+  const type = Object.values(site.types).find((one) => one.collection === collection) ?? fail(`${file} is the file of no type's post`);
+  const language = languages.find((one) => one.tag === tag) ?? fail(`${file} is in no language's folder`);
+  return `/${language.prefix}${addressIn(type, language).replace('{path}', rest.join('/')).replace('{slug}', rest.at(-1))}`;
+};
+const shownVersions = [];
+for (const file of demoVersions) {
+  const text = readFileSync(join(DEMO, file), 'utf8');
+  const of = valueOf(join(DEMO, file), 'versionOf') ?? fail(`demo-content/${file} names no post under versionOf`);
+  const kind = isDraftFile(text) ? 'a draft' : `scheduled ${valueOf(join(DEMO, file), 'moment') ?? fail(`demo-content/${file} is neither a draft nor given a moment`)} after the seeding`;
+  if (!file.startsWith(`${of.split('/')[0]}-coming/${of.split('/')[1]}/`)) fail(`demo-content/${file} is a coming version of ${of}, which is no post of the collection and language beside whose folder it lies`);
+  if (!existsSync(join(DEMO, of))) fail(`demo-content/${file} is a coming version of ${of}, which demo-content/ has not got`);
+  const post = readFileSync(join(DEMO, of), 'utf8');
+  const date = valueOf(join(DEMO, of), 'date');
+  if (isDraftFile(post) || date === undefined || new Date(date) > new Date(DEMO_MOMENT)) fail(`demo-content/${file} is a coming version of ${of}, which demo-content/ holds as no published post`);
+  if (!built.includes(`left out ${file}, a coming version`)) fail(`the build did not say that it left out ${file}, a coming version`);
+  if (!existsSync(join(ROOT, 'content', of)) || !readFileSync(join(ROOT, 'content', of)).equals(readFileSync(join(DEMO, of)))) fail(`content/ holds ${of} otherwise than demo-content/, which it is the post of ${file}`);
+  const address = pageOfFile(of);
+  if (!isBuilt(page(address))) fail(`${address}, the page of ${of}, which ${file} is a coming version of, is not built`);
+  const words = wordsOf(readFileSync(page(address), 'utf8'));
+  const [own, its] = [proseOf(post), proseOf(text)];
+  const missing = [...own].filter((line) => !its.has(line) && !words.includes(line));
+  const shown = [...its].filter((line) => !own.has(line) && words.includes(line));
+  if (missing.length > 0) fail(`${address} does not say what its post alone says, beside ${file}: ${missing.join(' / ')}`);
+  if (shown.length > 0) fail(`${address} says what ${file}, a coming version of its post, alone says: ${shown.join(' / ')}`);
+  if ([...its].every((line) => own.has(line))) fail(`${file} says no line of prose its post does not, so the check cannot tell the two apart on ${address}`);
+  shownVersions.push(`${address} as published, beside ${file}, ${kind}`);
+}
+if (demoVersions.length > 0) console.log(`check: demo-content/ holds ${demoVersions.length} coming versions, each of a post it holds published, which the build leaves out, building each post's page from its own file: ${shownVersions.join('; ')}`);
 
 // 4. The structured data of the vacancies and the offices. Each vacancy, by its file in design/content/jobs/, with its
 // page in each language and the office it chooses, by the office's file, whose slug names its LocalBusiness, `@id`
