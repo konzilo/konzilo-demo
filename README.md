@@ -37,7 +37,7 @@ The command downloads the image only the first time, and after that starts the c
 ## What it needs
 
 - **A container engine** that runs Linux containers, running. The demo was tried with Docker Desktop on a Mac with Apple silicon, for both architectures, the one for Intel and AMD processors emulated, and with rootless Podman and with nerdctl, each run inside a Linux container on that Mac. It was not tried on Windows, nor with Docker Engine on Linux, OrbStack, Colima or Rancher Desktop.
-- **Memory:** about 0.4 GB once it has started, and about 2.7 GB while the live preview is open and a save is being built. Give the engine 4 GB. Held to 2 GB, the demo starts and runs, but a save built while the live preview was open has needed more: the preview was stopped for lack of memory, and the demo with it.
+- **Memory:** about 1.7 GB once it has started, about 3.5 GB while the live preview is open and a save is being built, and somewhat more while share links to a draft are made and opened. Give the engine more than 4 GB, such as 6 GB: in a container held to 4 GB the demo did all of that without swapping, but the engine's own system takes part of what the engine is given. Held to 2 GB, it did all of it too, but slowly, and only by moving close to 1 GB into the engine's swap.
 - **An architecture** it is built for: `linux/arm64`, such as Apple silicon, or `linux/amd64`, such as Intel and AMD processors. The engine fetches the one that fits.
 - **The ports 8080 to 8084** on your own computer. The command publishes them on `127.0.0.1` alone, so that nothing else on your network reaches the demo, whose passwords everyone knows.
 
