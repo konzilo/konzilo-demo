@@ -1,11 +1,13 @@
 // The check that search answers, against a small web server of the test's own: results, none, an error, and
-// silence; and where the start asks it, and the data sources.
+// silence; and where the start asks it, the data sources, the backup and the service's roles; and the folders the
+// image makes and its preparation keeps, alike.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 
-import { environmentOf, FORM_RECIPIENTS, MAIL_PORT, PROGRAMS, searchCheck, SOURCES_READY, START } from '../runtime/programs.mjs';
+import { BACKUP_STATE, environmentOf, FORM_RECIPIENTS, MAIL_PORT, PROGRAMS, searchCheck, SERVICE_PATH, SOURCES_READY, START } from '../runtime/programs.mjs';
 
 let answer = () => {};
 const server = createServer((request, response) => answer(request, response));
@@ -122,5 +124,56 @@ describe('the start', () => {
     const { forms } = JSON.parse(await readFile(new URL('../../site-description.json', import.meta.url), 'utf8'));
     assert.deepEqual(Object.keys(FORM_RECIPIENTS).sort(), Object.keys(forms).sort());
     for (const address of Object.values(FORM_RECIPIENTS)) assert.match(address, /^[a-z-]+@example\.com$/);
+  });
+
+  test('runs the backup idle in the last stage, with no destination whatever the visitor\'s environment holds, and waits for the state it writes', () => {
+    assert.ok(START.at(-1).includes('backup'));
+    assert.ok(START.slice(0, -1).flat().includes('editors'), 'the editors\' service, which reads its state, starts before it');
+    assert.deepEqual(PROGRAMS.backup.command, ['node', '/konzilo/bin/konzilo-backup.js']);
+    const backup = environmentOf(PROGRAMS.backup, { KONZILO_BACKUP_1: 'sftp:backup@backups.example:/ampfield', KONZILO_BACKUP_2: 'rclone:drive:ampfield' });
+    for (const number of [1, 2, 3]) assert.equal(backup[`KONZILO_BACKUP_${number}`], '', `KONZILO_BACKUP_${number} is empty`);
+    assert.equal(backup.KONZILO_SITE, 'ampfield', 'it names its archives by the site');
+    assert.equal(BACKUP_STATE, '/backup-control/state.json');
+    assert.notEqual(PROGRAMS.backup.background, true, 'the ready line waits for it');
+  });
+
+  test('runs the service\'s two roles with a PATH of /usr/local/bin alone, as the core\'s service image does, by the same command', () => {
+    assert.equal(SERVICE_PATH, '/usr/local/bin');
+    for (const role of ['editors', 'visitors']) {
+      const environment = environmentOf(PROGRAMS[role], { PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' });
+      assert.equal(environment.PATH, '/usr/local/bin', `the ${role}' PATH`);
+      assert.deepEqual(PROGRAMS[role].command, ['node', '/konzilo/bin/konzilo-service.js', role]);
+      assert.equal(environment.KONZILO_LISTEN, '127.0.0.1');
+    }
+    for (const name of Object.keys(PROGRAMS).filter((one) => !['editors', 'visitors'].includes(one))) {
+      assert.equal(PROGRAMS[name].environment?.PATH, undefined, `${name} keeps the image's PATH`);
+    }
+  });
+});
+
+// The folders: every one base.sh makes and gives to `node` is one the preparation writes to the state's tar, and the
+// backup's three are among those every copy starts with empty, the web server reading its marks by its own name.
+describe('the folders', () => {
+  const base = readFileSync(new URL('../base.sh', import.meta.url), 'utf8');
+  const prepare = readFileSync(new URL('../runtime/prepare.mjs', import.meta.url), 'utf8');
+  const listIn = (name) => [...new RegExp(`const ${name} = \\[([^\\]]*)\\]`).exec(prepare)[1].matchAll(/'([^']+)'/g)].map((found) => found[1]);
+  const made = /folders="([^"]*)"/.exec(base)[1].split(/\s+/).filter(Boolean);
+
+  test('base.sh makes exactly the folders the preparation keeps', () => {
+    assert.deepEqual([...made].sort(), [...listIn('STATE')].sort());
+  });
+
+  test('the backup\'s folders start empty in every copy, and the web server reads its marks at /srv/backup-control', () => {
+    for (const folder of ['/backup-control', '/backup-work', '/purges-made']) {
+      assert.ok(made.includes(folder), `base.sh makes ${folder}`);
+      assert.ok(listIn('EMPTY').includes(folder), `${folder} starts empty`);
+    }
+    for (const folder of listIn('EMPTY')) assert.ok(made.includes(folder), `${folder}, emptied, is made`);
+    assert.match(base, /^ln -s \/backup-control \/srv\/backup-control$/m);
+  });
+
+  test('takes Debian\'s updates before it installs', () => {
+    assert.ok(base.indexOf('apt-get upgrade') > base.indexOf('apt-get update'));
+    assert.ok(base.indexOf('apt-get upgrade') < base.indexOf('apt-get install'));
   });
 });

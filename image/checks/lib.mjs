@@ -808,6 +808,23 @@ async function mailTo(address, matches = () => true, withinMs = 60_000) {
   }
 }
 
+// Each port that listens in the container `name`, { loopback, port }, by the kernel's own tables, IPv4 and IPv6.
+function listeningIn(name) {
+  return ['/proc/net/tcp', '/proc/net/tcp6'].flatMap((file) => (quietly('exec', name, 'cat', file) ?? '').split('\n').slice(1)
+    .map((line) => line.trim().split(/\s+/)).filter((fields) => fields[3] === '0A')
+    .map((fields) => {
+      const [address, port] = fields[1].split(':');
+      return { loopback: address === '0100007F' || address === '00000000000000000000000001000000', port: Number.parseInt(port, 16) };
+    }));
+}
+
+// That `port` listens in `listening`, as listeningIn() gives it, and on the loopback alone; `what` names it in what
+// fails.
+function onLoopbackAlone(listening, port, what) {
+  const found = listening.filter((one) => one.port === port);
+  if (found.length === 0 || found.some((one) => !one.loopback)) failed(`${what}, ${port}, listens ${found.length === 0 ? 'nowhere' : 'beyond the loopback'}`);
+}
+
 // The local mailbox in the container `name`: its page answers at MAIL_PORT, its SMTP port, 1025, listens on the
 // loopback alone, and nothing in the container listens beyond the loopback but the four hosts' ports and the
 // mailbox's page. Gives the ports that listen beyond the loopback.
@@ -815,18 +832,162 @@ export async function mailbox(name) {
   const page = await fetch(`${MAILBOX}/`);
   const html = await page.text();
   if (page.status !== 200 || !/Mailpit/.test(html)) failed(`the mailbox's page answered ${page.status}, not Mailpit's page: ${html.slice(0, 200)}`);
-  const listening = ['/proc/net/tcp', '/proc/net/tcp6'].flatMap((file) => (quietly('exec', name, 'cat', file) ?? '').split('\n').slice(1)
-    .map((line) => line.trim().split(/\s+/)).filter((fields) => fields[3] === '0A')
-    .map((fields) => {
-      const [address, port] = fields[1].split(':');
-      return { loopback: address === '0100007F' || address === '00000000000000000000000001000000', port: Number.parseInt(port, 16) };
-    }));
-  const smtp = listening.filter((one) => one.port === 1025);
-  if (smtp.length === 0 || smtp.some((one) => !one.loopback)) failed(`the mailbox's SMTP port, 1025, listens ${smtp.length === 0 ? 'nowhere' : 'beyond the loopback'}`);
+  const listening = listeningIn(name);
+  onLoopbackAlone(listening, 1025, 'the mailbox\'s SMTP port');
   const beyond = [...new Set(listening.filter((one) => !one.loopback).map((one) => one.port))].sort();
   const allowed = [...Object.values(PORTS), MAIL_PORT];
   if (beyond.some((port) => !allowed.includes(port))) failed(`the container listens beyond the loopback on ${beyond.join(', ')}, not only on ${allowed.join(', ')}`);
   return { beyond };
+}
+
+// The core's programs in the container `name` that the checks look into, as /proc has them, each run as `node`, as
+// the checks' `docker exec` is: the service's two roles, by their role, and the backup, each with its PATH, its
+// KONZILO_LISTEN and the three destinations' settings it was started with.
+const PROCESSES_SCRIPT = `
+  const { readdirSync, readFileSync } = require('node:fs');
+  const found = {};
+  for (const pid of readdirSync('/proc').filter((name) => /^[0-9]+$/.test(name))) {
+    try {
+      const command = readFileSync('/proc/' + pid + '/cmdline', 'utf8').split('\\0').filter(Boolean);
+      const who = command[1] === '/konzilo/bin/konzilo-service.js' ? command[2] : command[1] === '/konzilo/bin/konzilo-backup.js' ? 'backup' : null;
+      if (!who) continue;
+      const environment = Object.fromEntries(readFileSync('/proc/' + pid + '/environ', 'utf8').split('\\0').filter(Boolean)
+        .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+      (found[who] ??= []).push({ pid: Number(pid), command, PATH: environment.PATH ?? null, KONZILO_LISTEN: environment.KONZILO_LISTEN ?? null,
+        destinations: [1, 2, 3].map((number) => environment['KONZILO_BACKUP_' + number] ?? null) });
+    } catch {
+      // gone meanwhile
+    }
+  }
+  process.stdout.write(JSON.stringify(found));
+`;
+
+// What each role's health answers, asked in the container on the loopback, as the start asks it.
+const HEALTH_SCRIPT = `
+  (async () => {
+    const said = {};
+    for (const port of [4100, 4200]) {
+      try {
+        said[port] = (await fetch('http://127.0.0.1:' + port + '/health', { signal: AbortSignal.timeout(5000) })).status;
+      } catch (error) {
+        said[port] = String(error.cause?.code ?? error.message);
+      }
+    }
+    process.stdout.write(JSON.stringify(said));
+  })();
+`;
+
+// The service's two roles in the container `name` as the core's service image runs them since Konzilo 0.41.0: each
+// role started once, by the core's command, with a PATH of /usr/local/bin alone, in which no program of Debian's is
+// found, listening on the loopback alone, the editors' at 4100 and the visitors' at 4200, and answering 200 there.
+// Gives what each was started with and answered.
+export function serviceRoles(name) {
+  const found = JSON.parse(docker('exec', name, 'node', '-e', PROCESSES_SCRIPT));
+  const listening = listeningIn(name);
+  const health = JSON.parse(docker('exec', name, 'node', '-e', HEALTH_SCRIPT));
+  const roles = {};
+  for (const [role, port] of [['editors', 4100], ['visitors', 4200]]) {
+    const processes = found[role] ?? [];
+    if (processes.length !== 1) failed(`the ${role}' service runs ${processes.length} times, not once`);
+    const [{ pid, PATH, KONZILO_LISTEN }] = processes;
+    if (PATH !== '/usr/local/bin') failed(`the ${role}' service runs with the PATH ${JSON.stringify(PATH)}, not /usr/local/bin alone, as the core's service image has it`);
+    if (KONZILO_LISTEN !== '127.0.0.1') failed(`the ${role}' service listens on ${JSON.stringify(KONZILO_LISTEN)}, not the loopback`);
+    onLoopbackAlone(listening, port, `the ${role}' service`);
+    if (health[port] !== 200) failed(`the ${role}' service's health at 127.0.0.1:${port} answered ${health[port]}, not 200`);
+    roles[role] = { pid, PATH, port, health: health[port] };
+  }
+  return roles;
+}
+
+// How long the check holds the saves, in seconds: long enough for the web server's check of its own host, each
+// second, to see the hold, and for a write sent once it has to wait.
+const HOLD_SECONDS = 7;
+// The saves held, in the container `name`, as the backup holds them while it takes a consistent point of the site,
+// by a file for each second in /backup-control, and a write to Forgejo sent through the git host meanwhile, the same
+// write sent once before the hold too, which goes through at once: what the web server's host on the loopback, 2081,
+// answers before, during and after, how long each write took, and whether the backup's sweep, once a minute, took
+// the files away meanwhile, so that the check is made again. Run as `node`, in the container, on its one clock, which
+// the web server reads the second from.
+const HOLD_SCRIPT = `
+  const { existsSync, rmSync, writeFileSync } = require('node:fs');
+  const ask = async (url, init = {}) => {
+    try {
+      const answer = await fetch(url, { ...init, signal: AbortSignal.timeout(120000) });
+      await answer.arrayBuffer();
+      return { status: answer.status, at: Date.now() };
+    } catch (error) {
+      return { status: String(error.cause?.code ?? error.message), at: Date.now() };
+    }
+  };
+  const write = () => ask('http://localhost:${PORTS.git}/api/v1/markdown', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ Text: 'held', Mode: 'markdown' }) });
+  (async () => {
+    const free = await ask('http://127.0.0.1:2081/saves');
+    const controlSent = Date.now();
+    const control = await write();
+    const from = Math.floor(Date.now() / 1000);
+    const held = Array.from({ length: ${HOLD_SECONDS} }, (_, at) => '/backup-control/saves-held-' + (from + at));
+    for (const file of held) writeFileSync(file, JSON.stringify({ by: 'check', id: 'kdemo-img-check', at: new Date().toISOString() }));
+    const holding = await ask('http://127.0.0.1:2081/saves');
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const sent = Date.now();
+    const written = await write();
+    const kept = held.filter((file) => existsSync(file)).length;
+    for (const file of held) rmSync(file, { force: true });
+    const after = await ask('http://127.0.0.1:2081/saves');
+    process.stdout.write(JSON.stringify({ free: free.status, control: control.status, controlMs: control.at - controlSent, holding: holding.status, sent, write: written.status, answered: written.at, until: (from + ${HOLD_SECONDS}) * 1000, kept, held: held.length, after: after.status }));
+  })();
+`;
+
+// The backup in the container `name`, run idle, as the image names no destination: its log says that nothing of the
+// site is backed up, the state it writes for the editors' service says it has no destination and refused no
+// setting, and it runs with each destination's setting empty. And the saves' hold, which it never takes: the web
+// server's host on the loopback, 2081, listening there alone, answers 200, and 503 while the saves are held, and a
+// write to Forgejo sent meanwhile waits until the hold ends and then goes through, answered as the same write sent
+// before the hold was, which went through within two seconds. Gives what it found.
+export async function backupAndHold(name) {
+  const log = quietly('exec', name, 'cat', '/tmp/konzilo-logs/backup.log') ?? '';
+  if (!log.includes('konzilo-backup: warning: the site has no backup destination, so nothing of it is backed up')) failed(`the backup's log does not say that the site has no backup destination: ${log.slice(-300)}`);
+  let state = null;
+  try {
+    state = JSON.parse(quietly('exec', name, 'cat', '/backup-control/state.json') ?? '');
+  } catch {
+    // unreadable: said below
+  }
+  if (!Array.isArray(state?.destinations) || state.destinations.length !== 0 || !Array.isArray(state.refused) || state.refused.length !== 0) failed(`the backup's state, /backup-control/state.json, does not say that it has no destination and refused nothing: ${JSON.stringify(state)}`);
+  const backups = JSON.parse(docker('exec', name, 'node', '-e', PROCESSES_SCRIPT)).backup ?? [];
+  if (backups.length !== 1) failed(`the backup runs ${backups.length} times, not once`);
+  if (backups[0].destinations.some((setting) => setting !== '')) failed(`the backup runs with its destinations' settings ${JSON.stringify(backups[0].destinations)}, not each empty`);
+  onLoopbackAlone(listeningIn(name), 2081, 'the web server\'s host for the saves\' hold');
+  for (let attempt = 1; ; attempt += 1) {
+    const hold = JSON.parse(docker('exec', name, 'node', '-e', HOLD_SCRIPT));
+    if (hold.kept < hold.held && attempt < 3) continue;
+    if (hold.free !== 200 || hold.after !== 200) failed(`the web server's host for the saves' hold answered ${hold.free} before the hold and ${hold.after} after it, not 200`);
+    if (typeof hold.control !== 'number' || [502, 503, 504].includes(hold.control) || hold.controlMs > 2000) failed(`a write to Forgejo sent before the hold was answered ${hold.control} after ${hold.controlMs} ms, not by Forgejo within two seconds`);
+    if (hold.holding !== 503) failed(`the web server's host for the saves' hold answered ${hold.holding} while the saves were held, not 503`);
+    if (hold.write !== hold.control) failed(`a write to Forgejo sent while the saves were held was answered ${hold.write}, not ${hold.control}, as the same write before the hold`);
+    if (hold.answered < hold.until) failed(`a write to Forgejo sent while the saves were held went through ${((hold.until - hold.answered) / 1000).toFixed(1)} s before the hold ended`);
+    return { state, destinations: backups[0].destinations, hold: { attempts: attempt, free: hold.free, control: hold.control, controlSeconds: hold.controlMs / 1000, holding: hold.holding, after: hold.after, write: hold.write, waited: (hold.answered - hold.sent) / 1000, afterHold: (hold.answered - hold.until) / 1000 } };
+  }
+}
+
+// The site's backup on the editor's Publishing page, where `page` is signed in: to an Admin, `told`, a part Backup
+// saying that the site has no backup destination, so that nothing of it is backed up, as the image's backup, which
+// names none, says; to anyone else no such part, once the page lists the posts. Gives what it said, or null.
+export async function backupOnPublishing(page, { told }) {
+  const collection = DESCRIPTION.types.article.collection;
+  await page.goto(`${origin('admin')}/#/collections/${collection}`);
+  await page.getByRole('radio', { name: 'Publishing' }).click({ timeout: 60_000 });
+  const part = page.locator('section[data-backup]');
+  if (!told) {
+    await page.getByRole('row').first().waitFor({ timeout: 60_000 }).catch(() => failed(`the Publishing page of ${collection} lists no post`));
+    if (await part.count() > 0) failed(`the Publishing page says how the backup stands to one who is no Admin: ${(await part.innerText()).replace(/\s+/g, ' ').trim()}`);
+    return null;
+  }
+  await part.waitFor({ timeout: 60_000 }).catch(async () => failed(`the Admin's Publishing page has no part Backup: ${(await page.locator('body').innerText()).slice(0, 600)}`));
+  const heading = (await part.locator('h3').innerText()).trim();
+  const lines = (await part.locator('li').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
+  if (heading !== 'Backup' || lines.length !== 1 || !/no backup destination, so nothing of it is backed up/.test(lines[0])) failed(`the Admin's Publishing page says under "${heading}": ${lines.join(' / ')}`);
+  return lines[0];
 }
 
 // A form sent on the public site, in `context`, a browser context of its own, as a visitor sends it: the contact

@@ -30,7 +30,12 @@
 // search, and
 // the document the seed made an entry of the document library, served with its own headers and linked from the
 // landing page with its type and size; the local mailbox's page at 8084, its SMTP port on the container's loopback
-// alone and nothing else listening beyond it but the five published ports; the contact form sent by a visitor, its
+// alone and nothing else listening beyond it but the five published ports; the service's two roles run with a PATH of
+// /usr/local/bin alone, as the core's service image runs them, each listening on the loopback alone; the backup run
+// idle, with no destination, saying so in its log and in the state the editors' service reads, and the saves held as
+// the backup holds them, the web server's host on the loopback, 2081, answering 503 while they are and 200 before
+// and after, and a write to Forgejo sent meanwhile waiting until the hold ends and then going through; the Admin's
+// Publishing page saying that nothing of the site is backed up, and the Editor's saying nothing of the backup; the contact form sent by a visitor, its
 // mail in the mailbox to the form's fictional recipient, and the Admin's Mail page linking to the mailbox; the
 // Admin's Users page listing the three people, linking to the mailbox, and adding a colleague, whose mail Forgejo
 // sends to the mailbox, and who, once they have chosen a password and
@@ -47,7 +52,7 @@
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, comingTimeline, comingVersions, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
+import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -146,6 +151,11 @@ async function visiting(run, { label, full }) {
 
     result.mailbox = await mailbox(NAME);
     say(`${label}: the mailbox's page answers at http://localhost:8084, its SMTP port listens on the container's loopback alone, and nothing listens beyond the loopback but ${result.mailbox.beyond.join(', ')}`);
+    result.serviceRoles = serviceRoles(NAME);
+    say(`${label}: the service's roles run as the core's service image runs them, each once, ${Object.entries(result.serviceRoles).map(([role, { pid, PATH, port, health }]) => `the ${role}' (pid ${pid}) with the PATH ${PATH}, listening at ${port} on the loopback alone, its health answering ${health}`).join(', and ')}`);
+    result.backup = await backupAndHold(NAME);
+    const { hold } = result.backup;
+    say(`${label}: the backup runs idle, with its destinations' settings ${JSON.stringify(result.backup.destinations)}, says in its log and in its state that the site has no backup destination (${JSON.stringify(result.backup.state)}), and the web server's host for the saves' hold, on the loopback alone, answered ${hold.free}, ${hold.holding} while the saves were held, and ${hold.after} after; a write to Forgejo sent before the hold was answered ${hold.control} in ${hold.controlSeconds.toFixed(1)} s, and the same write sent while the saves were held waited ${hold.waited.toFixed(1)} s, went through ${hold.afterHold.toFixed(1)} s after the hold ended, and was answered ${hold.write} (attempt ${hold.attempts})`);
 
     result.redirectAndHidden = await redirectAndHidden(LANDING);
     say(`${label}: ${LANDING.from} answered ${result.redirectAndHidden.redirect}; ${LANDING.hidden} says noindex, is not in the sitemap, and a search for "${LANDING.words}" found ${result.redirectAndHidden.hits} results without it`);
@@ -185,6 +195,8 @@ async function visiting(run, { label, full }) {
       say(`${label}: a search for "${result.searchesWithoutResults.words}" found nothing twice, the web server logged it twice, and the Admin's Searches without results page counts it ${result.searchesWithoutResults.count} times, and lists no "battery"`);
       result.libraryTitles = await libraryTitles(NAME, first.page);
       say(`${label}: the editor's document library lists each document by its title, and its form shows the title in each language: ${result.libraryTitles.join('; ')}`);
+      result.backupToAdmin = await backupOnPublishing(first.page, { told: true });
+      say(`${label}: the Admin's Publishing page says under Backup: "${result.backupToAdmin}"`);
     }
 
     // The Editor, the preview, and a save.
@@ -207,6 +219,8 @@ async function visiting(run, { label, full }) {
     result.saveSecondsSv = Number(savedSv.seconds.toFixed(1));
     say(`${label}: the Editor's save of a Swedish translation, in its form beside the English, was live at ${savedSv.link} ${result.saveSecondsSv} s after Save, with its release's policy`);
     if (full) {
+      await backupOnPublishing(signedIn.page, { told: false });
+      say(`${label}: the Editor's Publishing page says nothing of the backup, which it says to an Admin alone`);
       const scheduled = await scheduledPosts(NAME, signedIn.page);
       result.scheduled = scheduled.scheduled;
       result.sets = await publishingSets(NAME, signedIn.page);

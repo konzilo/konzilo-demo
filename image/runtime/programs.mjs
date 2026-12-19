@@ -100,6 +100,13 @@ export const BUILT = '/tmp/built';
 // temporary space (compose.yaml's health check of `sources`).
 export const SOURCES_READY = '/tmp/ready';
 
+// The file the backup's program writes once it has read its settings, saying how each destination stands, which
+// the editors' service reads and an Admin's Publishing page shows (the core's bin/konzilo-backup.js).
+export const BACKUP_STATE = '/backup-control/state.json';
+
+// The PATH of the service's two roles, as the core's service image sets it (its compose/service/Dockerfile).
+export const SERVICE_PATH = '/usr/local/bin';
+
 // Something that answers: an HTTP answer that `ok` accepts, within two seconds.
 const answers = (url, ok = (answer) => answer.ok) => async () => {
   try {
@@ -166,18 +173,23 @@ export const PROGRAMS = {
     environment: { XDG_CONFIG_HOME: '/caddy/config', XDG_DATA_HOME: '/caddy/data', KONZILO_WEB_HOSTS: 'localhost 127.0.0.1 ::1 *.localhost' },
     ready: answers(`http://127.0.0.1:${PORTS.site}/`, (answer) => answer.status < 500),
   },
+  // The service's two roles run as the core's service image runs them since Konzilo 0.41.0, with Node and the
+  // core's files alone and no shell: their PATH is /usr/local/bin, where the image's Node is, so that they find no
+  // program of Debian's, git and sh among them, here either. A migration step runs in Node itself.
   visitors: {
     label: "the visitors' service",
     command: ['node', '/konzilo/bin/konzilo-service.js', 'visitors'],
+    environment: { PATH: SERVICE_PATH },
     ready: answers('http://127.0.0.1:4200/health'),
   },
   // The editors' service mails the forms' submissions and a personal share link through the Mail page's settings,
   // which, where Compose gives it the local mailbox's page, KONZILO_LOCAL_MAILBOX, start at the mailbox, at
-  // KONZILO_PEER_MAILBOX, on the loopback, where Mailpit takes SMTP.
+  // KONZILO_PEER_MAILBOX, on the loopback, where Mailpit takes SMTP. It reads how the backup stands, and whether the
+  // backup holds the saves, in /backup-control.
   editors: {
     label: "the editors' service",
     command: ['node', '/konzilo/bin/konzilo-service.js', 'editors'],
-    environment: { KONZILO_FOLDER_SECRET: '/editors-secret', KONZILO_LOCAL_MAILBOX: origin(MAIL_PORT) },
+    environment: { PATH: SERVICE_PATH, KONZILO_FOLDER_SECRET: '/editors-secret', KONZILO_LOCAL_MAILBOX: origin(MAIL_PORT) },
     ready: answers('http://127.0.0.1:4100/health'),
   },
   // The local mailbox, Mailpit, as Compose's `mailbox` runs it with the profile `local-mailbox`: it keeps each mail
@@ -224,6 +236,22 @@ export const PROGRAMS = {
     environment: { KONZILO_FOLDER_WORK: '/sources-work', KONZILO_SOURCE_PRIVATE_HOSTS: '' },
     ready: async () => existsSync(SOURCES_READY),
   },
+  // The site's backup (the core's ADR 0099), which Compose runs for every site, in a container of its own with
+  // restic and rclone, and which sleeps where the server names no destination. The demo names none, whatever the
+  // visitor's environment holds, and keeps nothing once it stops, so the image holds neither restic nor rclone, and
+  // the backup runs idle: it says in its log that nothing of the site is backed up, and writes as much where the
+  // editors' service reads it, so that the Admin's Publishing page says so too; it takes away each purge the purge
+  // hands it in /purges-made, which no destination is to note. It collects nothing, so it never holds the saves,
+  // which the web server asks its own host on the loopback, 2081, about before a write to Forgejo, never reads
+  // Forgejo's data, which Compose mounts for it at /forgejo-data and the image has nowhere but /var/lib/gitea, and
+  // never reads KONZILO_FORGEJO_VERSION, which an archive alone names; and it reaches no network, where Compose gives
+  // it one of its own with a way out.
+  backup: {
+    label: 'the backup',
+    command: ['node', '/konzilo/bin/konzilo-backup.js'],
+    environment: { KONZILO_BACKUP_1: '', KONZILO_BACKUP_2: '', KONZILO_BACKUP_3: '' },
+    ready: async () => existsSync(BACKUP_STATE),
+  },
   builder: {
     label: 'the builder',
     command: ['node', '/konzilo/bin/konzilo-builder.js'],
@@ -241,14 +269,15 @@ export const PROGRAMS = {
 
 // The order of a start: Forgejo, search, the web server, the visitors' service and the mailbox at once; and, once they
 // answer, what reaches Forgejo and search: the editors' service, the preview, the purge and the builder; and then
-// the accounts and the data sources, which only the editors' service asks. With the second stage, once the web server and Typesense
-// answer, a search through the web server is asked too. The site is ready when all but the builder answer, that
-// search among them; the release the image holds is served while the builder's first build after the start runs
-// on.
+// the accounts and the data sources, which only the editors' service asks, and the backup, which says how it stands
+// to the editors' service. With the second stage, once the web server and Typesense answer, a search through the web
+// server is asked too. The site is ready when all but the builder answer, that search among them, and the backup
+// once it has said how it stands, so that an Admin's first Publishing page says it; the release the image holds is
+// served while the builder's first build after the start runs on.
 export const START = [
   ['forgejo', 'typesense', 'web', 'visitors', 'mailbox'],
   ['editors', 'preview', 'purge', 'builder', 'search'],
-  ['accounts', 'sources'],
+  ['accounts', 'sources', 'backup'],
 ];
 
 // The environment a program is started with.

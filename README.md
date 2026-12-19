@@ -30,7 +30,7 @@ The site has three people, one in each of Konzilo's roles: Ada Lindholm, the Adm
 
 The demo sends no mail out of your computer. Every mail it sends lands in its mailbox, Mailpit, whose page shows each one: a form sent on the website, such as *Contact us*, mailed to the form's recipient, an invented address at `example.com`; a personal share link; and Forgejo's mail, such as the link to choose a password that a colleague the Admin adds on the editor's *Users* page gets. The editor's *Mail* page starts with the site's mail going there, and both it and the *Users* page link to the mailbox. Like everything else, the mail is gone when the demo stops.
 
-Press Ctrl+C in the terminal to stop it. Nothing is kept: whatever you changed is gone when it stops, and the next start begins where the image began.
+Press Ctrl+C in the terminal to stop it. Nothing is kept: whatever you changed is gone when it stops, and the next start begins where the image began. So the editor's *Publishing* page tells the Admin, truthfully, that the site has no backup destination and that nothing of it is backed up.
 
 The command downloads the image only the first time, and after that starts the copy you have. Its first line says the version and the day the image was built. To get the newest, run `docker pull ghcr.io/konzilo/konzilo-demo` first.
 
