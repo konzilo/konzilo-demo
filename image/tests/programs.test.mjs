@@ -176,4 +176,49 @@ describe('the folders', () => {
     assert.ok(base.indexOf('apt-get upgrade') > base.indexOf('apt-get update'));
     assert.ok(base.indexOf('apt-get upgrade') < base.indexOf('apt-get install'));
   });
+
+  // As the core's builder image does: Debian's Git, Git LFS from the core, and then neither apt, dpkg nor Perl's
+  // CPAN, their record staying, so that the list of the image's contents names what is in it.
+  test('installs Git with the core\'s Git LFS, then removes CPAN, apt and dpkg, after everything it installs', () => {
+    const install = /^apt-get install .*$/m.exec(base)[0];
+    assert.doesNotMatch(install, /git-lfs/, 'no Debian Git LFS');
+    assert.match(install, /\bgit\b/);
+    assert.match(base, /^test -x \/usr\/local\/bin\/git-lfs\b/m, 'the core\'s Git LFS is there before it is set up');
+    assert.match(base, /^git lfs install --skip-repo --system\b/m);
+    const gone = ['rm -rf /usr/bin/cpan', 'apt-get purge', 'dpkg --purge'].map((step) => base.indexOf(step));
+    assert.ok(gone.every((at) => at > base.indexOf(install)), 'each goes after the install');
+    assert.deepEqual([...gone].sort((a, b) => a - b), gone, 'CPAN, then apt, then dpkg');
+    assert.match(base, /apt-get purge -qq -y --allow-remove-essential --auto-remove apt\b/);
+    assert.match(base, /dpkg --purge --force-remove-essential --force-depends dpkg\b/);
+    assert.doesNotMatch(base, /rm [^\n]*\/var\/lib\/dpkg/, 'dpkg\'s record stays');
+  });
+});
+
+// Caddy and Git LFS come from the core's own images, by the digests its release names (image/lib/core.mjs), for the
+// target and for the build machine alike, and from no makers' image of their own.
+describe('the core\'s programs', () => {
+  const dockerfile = readFileSync(new URL('../../Dockerfile', import.meta.url), 'utf8');
+  const stages = Object.fromEntries([...dockerfile.matchAll(/^FROM (?:--platform=(\S+) )?(\S+) AS (\S+)$/gm)].map(([, platform, from, name]) => [name, { platform, from }]));
+
+  test('takes the web server\'s and the builder\'s images by the references the build passes', () => {
+    assert.deepEqual(stages['core-web'], { platform: undefined, from: '${CORE_WEB}' });
+    assert.deepEqual(stages['core-web-here'], { platform: '$BUILDPLATFORM', from: '${CORE_WEB}' });
+    assert.deepEqual(stages['core-builder'], { platform: undefined, from: '${CORE_BUILDER}' });
+    assert.deepEqual(stages['core-builder-here'], { platform: '$BUILDPLATFORM', from: '${CORE_BUILDER}' });
+    assert.ok(!Object.values(stages).some(({ from }) => /^caddy:/.test(from)), 'no stage of Caddy\'s makers\' image');
+  });
+
+  test('copies Caddy and Git LFS from them alone', () => {
+    const copies = (program) => [...dockerfile.matchAll(new RegExp(`^COPY --from=(\\S+) (\\S*/${program}) `, 'gm'))].map(([, from, path]) => `${from} ${path}`);
+    assert.deepEqual([...new Set(copies('caddy'))].sort(), ['core-web /usr/bin/caddy', 'core-web-here /usr/bin/caddy']);
+    assert.deepEqual([...new Set(copies('git-lfs'))].sort(), ['core-builder /usr/local/bin/git-lfs', 'core-builder-here /usr/local/bin/git-lfs']);
+  });
+
+  test('has Git LFS in place before the Debian base is made, on the target and on the build machine', () => {
+    for (const [stage, from] of [['base', 'core-builder'], ['base-here', 'core-builder-here']]) {
+      const body = new RegExp(`^FROM [^\\n]* AS ${stage}$([\\s\\S]*?)^FROM `, 'm').exec(dockerfile)[1];
+      assert.ok(body.indexOf(`COPY --from=${from} /usr/local/bin/git-lfs /usr/local/bin/git-lfs`) >= 0, stage);
+      assert.ok(body.indexOf('COPY --from=') < body.indexOf('RUN sh /tmp/base.sh'), `${stage}: before base.sh`);
+    }
+  });
 });

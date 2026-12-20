@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
-import { CORE_SOURCE, pinOf, tarballDiffers } from '../lib/core.mjs';
+import { CORE_SOURCE, coreImagesIn, pinOf, tarballDiffers } from '../lib/core.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'core-test-'));
 after(() => rmSync(folder, { recursive: true, force: true }));
@@ -43,5 +43,29 @@ describe('the core', () => {
 
   test('takes the core from one of the two places, which one line chooses', () => {
     assert.ok(['integration', 'pinned'].includes(CORE_SOURCE.from));
+  });
+
+  // Caddy and Git LFS are copied from the core's own images, as the release's Compose file names them by their
+  // digests: the web server's and the builder's, each once, of the version the site pins.
+  test('reads the web server\'s and the builder\'s images from a release\'s Compose file, by tag and digest', () => {
+    const web = `ghcr.io/konzilo/konzilo-web:0.41.0@sha256:${'1'.repeat(64)}`;
+    const builder = `ghcr.io/konzilo/konzilo-builder:0.41.0@sha256:${'2'.repeat(64)}`;
+    const compose = [
+      'services:',
+      '  forgejo:',
+      '    image: data.forgejo.org/forgejo/forgejo:${FORGEJO}-rootless@sha256:${FORGEJO_DIGEST}',
+      '  web:',
+      `    image: ${web}`,
+      '  builder:',
+      `    image: ${builder}`,
+      '  preview:',
+      `    image: ${builder}`,
+      '  editors:',
+      `    image: ghcr.io/konzilo/konzilo-service:0.41.0@sha256:${'3'.repeat(64)}`,
+    ].join('\n');
+    assert.deepEqual(coreImagesIn(compose, '0.41.0'), { web, builder });
+    assert.throws(() => coreImagesIn(compose, '0.42.0'), /names konzilo-web at 0\.41\.0, not at the version the site pins, 0\.42\.0/);
+    assert.throws(() => coreImagesIn(compose.replace(/^ {4}image: .*konzilo-builder.*$/gm, '    build: .'), '0.41.0'), /names no konzilo-builder by its digest/);
+    assert.throws(() => coreImagesIn(`${compose}\n  sources:\n    image: ghcr.io/konzilo/konzilo-builder:0.41.0@sha256:${'4'.repeat(64)}`, '0.41.0'), /names konzilo-builder by two digests/);
   });
 });

@@ -7,8 +7,9 @@
 #
 # Build it with `npm run image:build`, never with `docker build` alone: image/build.mjs builds on a builder of its
 # own and passes the core's source at the tag of the version the site pins as the named context `core`, this
-# repository's image/ as `image`, the core's pinned versions from its versions.env, and what the image says of
-# itself. The main context is the site, as a commit holds it (.dockerignore).
+# repository's image/ as `image`, the core's pinned versions from its versions.env, the core's web server and
+# builder images of that version by the digests its signed release names, and what the image says of itself. The
+# main context is the site, as a commit holds it (.dockerignore).
 #
 # Everything a first start of Konzilo's Compose project does (Forgejo's setup, the seed, the first build with
 # its search index, the preview's copy of the site) is done here, once, on the build machine's own
@@ -19,8 +20,8 @@ ARG NODE_RELEASE
 ARG NODE_DIGEST
 ARG FORGEJO
 ARG FORGEJO_DIGEST
-ARG CADDY
-ARG CADDY_DIGEST
+ARG CORE_WEB
+ARG CORE_BUILDER
 ARG TYPESENSE
 ARG TYPESENSE_DIGEST
 ARG MAILPIT
@@ -30,13 +31,19 @@ ARG MAILPIT_DIGEST
 # them in `prepare`. Forgejo comes from data.forgejo.org, which serves the same digest as the core's
 # codeberg.org, whose registry refuses pulls when it is under load.
 FROM data.forgejo.org/forgejo/forgejo:${FORGEJO}-rootless@sha256:${FORGEJO_DIGEST} AS forgejo
-FROM caddy:${CADDY}-alpine@sha256:${CADDY_DIGEST} AS caddy
 FROM typesense/typesense:${TYPESENSE}@sha256:${TYPESENSE_DIGEST} AS typesense
 FROM axllent/mailpit:${MAILPIT}@sha256:${MAILPIT_DIGEST} AS mailpit
 FROM --platform=$BUILDPLATFORM data.forgejo.org/forgejo/forgejo:${FORGEJO}-rootless@sha256:${FORGEJO_DIGEST} AS forgejo-here
-FROM --platform=$BUILDPLATFORM caddy:${CADDY}-alpine@sha256:${CADDY_DIGEST} AS caddy-here
 FROM --platform=$BUILDPLATFORM typesense/typesense:${TYPESENSE}@sha256:${TYPESENSE_DIGEST} AS typesense-here
 FROM --platform=$BUILDPLATFORM axllent/mailpit:${MAILPIT}@sha256:${MAILPIT_DIGEST} AS mailpit-here
+
+# The core's own images of the release the site pins, by the digests its signed Compose file names: Caddy from the
+# web server's, at /usr/bin/caddy, and Git LFS from the builder's, at /usr/local/bin/git-lfs, each of which the core
+# builds from its makers' tag with the Go it pins (its ADR 0005). For the target, and for the build machine.
+FROM ${CORE_WEB} AS core-web
+FROM ${CORE_BUILDER} AS core-builder
+FROM --platform=$BUILDPLATFORM ${CORE_WEB} AS core-web-here
+FROM --platform=$BUILDPLATFORM ${CORE_BUILDER} AS core-builder-here
 
 # Node on the build machine's architecture, for every stage that makes something.
 FROM --platform=$BUILDPLATFORM node:${NODE_RELEASE}-bookworm-slim@sha256:${NODE_DIGEST} AS node-here
@@ -88,8 +95,10 @@ WORKDIR /konzilo
 RUN cpu=$(case "$TARGETARCH" in amd64) echo x64 ;; *) echo "$TARGETARCH" ;; esac) \
 	&& npm ci --omit=dev --omit=peer --loglevel=error --cpu="$cpu" --os=linux --libc=glibc
 
-# A Debian base with Git and tini, for the build machine (`site` and `prepare`) and for the target (the image).
+# A Debian base with Git, the core's Git LFS and tini, and no package manager, for the build machine (`site` and
+# `prepare`) and for the target (the image).
 FROM node-here AS base-here
+COPY --from=core-builder-here /usr/local/bin/git-lfs /usr/local/bin/git-lfs
 COPY --from=image base.sh /tmp/base.sh
 RUN sh /tmp/base.sh && rm /tmp/base.sh
 
@@ -110,6 +119,7 @@ RUN HOME=/tmp/npm-home npm ci --loglevel=error \
 	&& rm -rf node_modules /tmp/npm-home design/images
 
 FROM node:${NODE_RELEASE}-bookworm-slim@sha256:${NODE_DIGEST} AS base
+COPY --from=core-builder /usr/local/bin/git-lfs /usr/local/bin/git-lfs
 COPY --from=image base.sh /tmp/base.sh
 RUN sh /tmp/base.sh && rm /tmp/base.sh
 
@@ -121,7 +131,7 @@ RUN sh /tmp/base.sh && rm /tmp/base.sh
 # sign-in pages, and the instance's is made at random and kept nowhere.
 FROM base-here AS prepare
 COPY --from=forgejo-here /app/gitea/gitea /usr/local/bin/forgejo
-COPY --from=caddy-here /usr/bin/caddy /usr/local/bin/caddy
+COPY --from=core-web-here /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=typesense-here /opt/typesense-server /usr/local/bin/typesense-server
 COPY --from=mailpit-here /mailpit /usr/local/bin/mailpit
 COPY --from=core-here /konzilo /konzilo
@@ -169,12 +179,17 @@ RUN if [ "$TARGETARCH" != "$BUILDARCH" ]; then \
 
 # The licence and notice files of each Go module Caddy is built from, at the version its build-info names, read
 # from the module's source at the Go module proxy; a stage of its own, so that it is fetched again only when
-# Caddy changes. Mailpit's likewise, by the build information its program holds, with its own licence and its list
-# of the JavaScript packages its page bundles, from its source at its tag.
+# Caddy changes. Mailpit's and Git LFS's likewise, by the build information each program holds, with Mailpit's own
+# licence and its list of the JavaScript packages its page bundles, from its source at its tag.
 FROM node-here AS caddy-modules
-COPY --from=caddy-here /usr/bin/caddy /in/caddy
+COPY --from=core-web-here /usr/bin/caddy /in/caddy
 COPY --from=image notices/caddy-modules.mjs /notices/caddy-modules.mjs
 RUN node /notices/caddy-modules.mjs /in/caddy /out
+
+FROM node-here AS git-lfs-modules
+COPY --from=core-builder-here /usr/local/bin/git-lfs /in/git-lfs
+COPY --from=image notices/caddy-modules.mjs notices/git-lfs.mjs /notices/
+RUN node /notices/git-lfs.mjs /in/git-lfs /out
 
 FROM node-here AS mailpit-modules
 COPY --from=mailpit-here /mailpit /in/mailpit
@@ -190,9 +205,10 @@ COPY --from=core-source /konzilo /in/konzilo
 COPY --from=editor /editor /in/editor
 COPY --from=strip /out/typesense-strip.json /in/typesense-strip.json
 COPY --from=forgejo-here /app/gitea/gitea /in/forgejo
-COPY --from=caddy-here /usr/bin/caddy /in/caddy
+COPY --from=core-web-here /usr/bin/caddy /in/caddy
 COPY --from=caddy-modules /out /in/caddy-modules
 COPY --from=mailpit-modules /out /in/mailpit
+COPY --from=git-lfs-modules /out /in/git-lfs
 COPY --from=base /var/lib/dpkg/status /in/dpkg-status
 COPY --from=base /usr/share/doc /in/doc
 COPY --from=base /usr/local/LICENSE /in/node-LICENSE
@@ -203,11 +219,13 @@ COPY --from=assemble /out/builder-work/site/node_modules /in/site-node-modules
 COPY --from=site /site /in/site
 COPY design/images/credits.json /in/credits.json
 ARG CORE_DESCRIBED
+ARG CORE_WEB
+ARG CORE_BUILDER
 # Forgejo runs as no root, not even to hand over its list of licenses.
 RUN mkdir -p /usr/share/doc/konzilo-demo && chown node:node /usr/share/doc/konzilo-demo
 USER node
 RUN --mount=type=bind,from=typesense-here,source=/opt/typesense-server,target=/in/typesense-server \
-	CORE_DESCRIBED="$CORE_DESCRIBED" node /notices/gather.mjs /in /usr/share/doc/konzilo-demo
+	CORE_DESCRIBED="$CORE_DESCRIBED" CORE_WEB="$CORE_WEB" CORE_BUILDER="$CORE_BUILDER" node /notices/gather.mjs /in /usr/share/doc/konzilo-demo
 
 # What the image says of itself, which the supervisor prints and the labels repeat, made last, so that a new
 # date changes no layer before it.
@@ -216,12 +234,14 @@ ARG IMAGE_VERSION
 ARG IMAGE_CREATED
 ARG IMAGE_REVISION
 ARG CORE_DESCRIBED
-RUN mkdir /out && node -e "const [version, created, revision, core] = process.argv.slice(1); if (!version || !created) throw new Error('image/build.mjs passes the version and the date'); require('node:fs').writeFileSync('/out/release.json', JSON.stringify({ version, created, revision, core }, null, 2) + '\n');" \
-	"$IMAGE_VERSION" "$IMAGE_CREATED" "$IMAGE_REVISION" "$CORE_DESCRIBED"
+ARG CORE_WEB
+ARG CORE_BUILDER
+RUN mkdir /out && node -e "const [version, created, revision, core, web, builder] = process.argv.slice(1); if (!version || !created || !web || !builder) throw new Error('image/build.mjs passes the version, the date and the images of the core'); require('node:fs').writeFileSync('/out/release.json', JSON.stringify({ version, created, revision, core, coreImages: { web, builder } }, null, 2) + '\n');" \
+	"$IMAGE_VERSION" "$IMAGE_CREATED" "$IMAGE_REVISION" "$CORE_DESCRIBED" "$CORE_WEB" "$CORE_BUILDER"
 
 FROM base
 COPY --from=forgejo /app/gitea/gitea /usr/local/bin/forgejo
-COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
+COPY --from=core-web /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=strip /out/typesense-server /usr/local/bin/typesense-server
 COPY --from=mailpit /mailpit /usr/local/bin/mailpit
 COPY --from=core-target /konzilo /konzilo

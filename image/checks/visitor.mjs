@@ -8,7 +8,8 @@
 //   npm run image:check -- --engine firefox      in Firefox or WebKit rather than Chromium
 //   npm run image:check -- --limits              also run it within --memory 2g --cpus 2
 //
-// What it does: the build, with its time and the image's sizes; the notices' own check in the image; a start,
+// What it does: the build, with its time and the image's sizes; the notices' own check in the image; that the image
+// holds no apt, dpkg or CPAN, and the core's own Caddy and Git LFS, the same files as in the core's images; a start,
 // timed to the printed addresses, whose lines it holds to plain ASCII with the version and the day; a search for
 // "battery" on the public site, again and again from the ready line until the builder's first build after the
 // start is done, each finding results; the site in both languages, each page's language switcher leading to its
@@ -52,7 +53,7 @@
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
+import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, coreProgramsOnly, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -107,6 +108,12 @@ function sizes() {
 function notices() {
   const output = docker('run', '--rm', '--entrypoint', 'node', tag, '/konzilo-demo/notices/check.mjs');
   say(output);
+}
+
+function coreProgramsAlone() {
+  const found = coreProgramsOnly(tag);
+  results.coreImages = { web: found.web, builder: found.builder };
+  say(`no apt, dpkg or CPAN, dpkg's record kept; Caddy the same file as in ${found.web}, and ${found.gitLfs}, the same file as in ${found.builder}`);
 }
 
 // --- What it prints.
@@ -312,6 +319,7 @@ try {
   await build();
   sizes();
   notices();
+  coreProgramsAlone();
   results.visit = await visit({ label: 'visit' });
   results.dying = await dying();
   if (values.limits) results.limited = await visit({ label: 'limited', options: ['--memory', '2g', '--cpus', '2'], full: false });

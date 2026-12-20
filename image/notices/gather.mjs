@@ -22,12 +22,13 @@
 // their notices (editor/), the vendors' programs (forgejo, caddy,
 // typesense-server, each the build machine's, which say the same versions as the target's), the licence files of
 // the Go modules Caddy is built from (caddy-modules/, by caddy-modules.mjs), what the notices need of Mailpit
-// (mailpit/, by mailpit.mjs: its version, licence, Go modules and the JavaScript packages its page bundles), what was
-// done to Typesense
+// (mailpit/, by mailpit.mjs: its version, licence, Go modules and the JavaScript packages its page bundles), and of
+// Git LFS (git-lfs/, by git-lfs.mjs: its version and Go modules), what was done to Typesense
 // (typesense-strip.json), the target's dpkg status, /usr/share/doc and /opt (dpkg-status, doc/, opt/),
 // Node's license (node-LICENSE), the core's and the site's installed packages (core-node-modules/,
 // site-node-modules/), Node's own (node-lib-node-modules/), the site (site/) and its pictures' credits
-// (credits.json). CORE_DESCRIBED in the environment says which core it is.
+// (credits.json). CORE_DESCRIBED in the environment says which core it is, and CORE_WEB and CORE_BUILDER the core's
+// images Caddy and Git LFS are copied from.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -94,6 +95,13 @@ const mailpit = JSON.parse(readFileSync(at('mailpit', 'mailpit.json'), 'utf8'));
 const mailpitModules = JSON.parse(readFileSync(at('mailpit', 'modules', 'modules.json'), 'utf8'));
 const mailpitModulesWithout = mailpitModules.filter((one) => one.texts.length === 0);
 const mailpitPackages = JSON.parse(readFileSync(at('mailpit', 'ui-packages.json'), 'utf8'));
+// Git LFS's, as git-lfs.mjs read them from its program.
+const gitLfs = JSON.parse(readFileSync(at('git-lfs', 'git-lfs.json'), 'utf8'));
+const gitLfsModules = JSON.parse(readFileSync(at('git-lfs', 'modules', 'modules.json'), 'utf8'));
+const gitLfsModulesWithout = gitLfsModules.filter((one) => one.texts.length === 0);
+// The core's images Caddy and Git LFS come from, by the digests of the core's release.
+const { CORE_WEB: coreWeb, CORE_BUILDER: coreBuilder } = process.env;
+if (!coreWeb || !coreBuilder) throw new Error('gather: CORE_WEB and CORE_BUILDER name the core\'s images Caddy and Git LFS come from');
 
 // Forgejo's own list of the Go modules and JavaScript packages it is built from, with their licenses, which it
 // serves at /assets/licenses.txt.
@@ -256,7 +264,7 @@ const parts = [
     source: 'Each package\'s source at its version in Debian\'s snapshot archive, https://snapshot.debian.org/package/<source>/<version>/, as debian-packages.json names it',
     sources: debian.map((one) => ({ name: one.package, version: one.version, address: one.sourceAddress })),
     texts: [],
-    note: `${debian.length} packages, Git, Git LFS, tini and CA certificates among them. ${debianCopyleft.length} are under the GPL or the LGPL by their copyright files, among them ${debianCopyleft.filter((one) => ['git', 'bash', 'coreutils', 'tar'].includes(one.package)).map((one) => `${one.package} ${one.version}`).join(', ')}.`,
+    note: `${debian.length} packages, Git, tini and CA certificates among them. apt and dpkg are removed, with their record kept, and CPAN, Perl's package manager, is removed too. ${debianCopyleft.length} are under the GPL or the LGPL by their copyright files, among them ${debianCopyleft.filter((one) => ['git', 'bash', 'coreutils', 'tar'].includes(one.package)).map((one) => `${one.package} ${one.version}`).join(', ')}.`,
   },
   {
     name: 'Forgejo',
@@ -276,7 +284,17 @@ const parts = [
     where: ['/usr/local/bin/caddy'],
     source: `https://github.com/caddyserver/caddy/tree/${caddyVersion}`,
     texts: [apache, writeText('caddy', 'build-info.txt', `${caddyInfo}\n`), copyTree(at('caddy-modules'), 'caddy/modules')],
-    note: `The program from Caddy's Alpine image by the core's pinned digest, unchanged. build-info.txt names the ${caddyModules.length} Go modules it is built from, each at its version, by \`caddy build-info\`; licenses/caddy/modules/<module>@<version>/ holds each one's licence and notice files, from its source at that version as the Go module proxy serves it, and modules.json lists them.${caddyModulesWithout.length > 0 ? ` These have no licence file at their root: ${caddyModulesWithout.map((one) => `${one.module}@${one.version}`).join(', ')}.` : ''}`,
+    note: `The program from Konzilo's web server image, ${coreWeb}, unchanged, which Konzilo builds from Caddy's tag with its makers' own program, the Go its build information names and the modules Konzilo raises. build-info.txt names the ${caddyModules.length} Go modules it is built from, each at its version, by \`caddy build-info\`; licenses/caddy/modules/<module>@<version>/ holds each one's licence and notice files, from its source at that version as the Go module proxy serves it, and modules.json lists them.${caddyModulesWithout.length > 0 ? ` These have no licence file at their root: ${caddyModulesWithout.map((one) => `${one.module}@${one.version}`).join(', ')}.` : ''}`,
+  },
+  {
+    name: 'Git LFS',
+    version: gitLfs.version,
+    license: 'MIT, with the Go modules it is built from under their own licenses',
+    copyleft: false,
+    where: ['/usr/local/bin/git-lfs'],
+    source: `https://github.com/git-lfs/git-lfs/tree/${gitLfs.tag}`,
+    texts: [copy(at('git-lfs', 'build-info.txt'), 'git-lfs'), copyTree(at('git-lfs', 'modules'), 'git-lfs/modules')],
+    note: `The program from Konzilo's builder image, ${coreBuilder}, unchanged, which Konzilo builds from Git LFS's tag, built with ${gitLfs.go}. build-info.txt names the ${gitLfsModules.length} Go modules it is built from, Git LFS's own among them, each at its version, read from the program; licenses/git-lfs/modules/<module>@<version>/ holds each one's licence and notice files, from its source at that version as the Go module proxy serves it, and modules.json lists them.${gitLfsModulesWithout.length > 0 ? ` These have no licence file at their root: ${gitLfsModulesWithout.map((one) => `${one.module}@${one.version}`).join(', ')}.` : ''}`,
   },
   {
     name: 'Mailpit',

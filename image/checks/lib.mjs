@@ -159,6 +159,48 @@ export async function searchesUntilFirstBuild(name, withinMs = 900_000) {
   }
 }
 
+// That the image, for `platform` where given, holds no package manager, neither apt nor dpkg nor Perl's CPAN, while
+// dpkg's record stays for the list of its contents, and that its Caddy and Git LFS are the core's own, the same
+// files as in the core's web server and builder images that its /konzilo-demo/release.json names, as they are for
+// the same platform. The core's images are pulled where they are not here, and removed again: { caddy, gitLfs, web,
+// builder }, the core's images and what Git LFS says of its version.
+export function coreProgramsOnly(tag, platform) {
+  const on = platform ? ['--platform', platform] : [];
+  const parts = docker('run', '--rm', ...on, '--entrypoint', 'sh', tag, '-c', [
+    'for p in apt apt-get apt-cache apt-config dpkg dpkg-deb dpkg-query cpan instmodsh; do command -v "$p" || true; done',
+    'ls -d /var/lib/apt /usr/share/perl/*/CPAN.pm /usr/share/perl/*/CPAN 2>/dev/null || true',
+    'echo ::',
+    'test -s /var/lib/dpkg/status && echo kept',
+    'echo ::',
+    'git lfs version',
+    'echo ::',
+    'git config --system --get filter.lfs.process',
+    'echo ::',
+    'sha256sum /usr/local/bin/caddy /usr/local/bin/git-lfs',
+    'echo ::',
+    'cat /konzilo-demo/release.json',
+  ].join('; ')).split('\n').reduce((all, line) => (line === '::' ? [...all, ''] : [...all.slice(0, -1), `${all.at(-1)}${line}\n`]), ['']);
+  const [managers, record, gitLfs, filter, sums, release] = parts.map((part) => part.trim());
+  const where = platform ? `the image for ${platform}` : 'the image';
+  if (managers) throw new Error(`${where} holds a package manager: ${managers.split('\n').join(', ')}`);
+  if (record !== 'kept') throw new Error(`${where} has lost dpkg's record of its packages, which its list of contents reads`);
+  if (filter !== 'git-lfs filter-process') throw new Error(`${where}'s Git has no Git LFS filter set for the system: ${filter}`);
+  const [caddy, lfs] = sums.split('\n').map((line) => line.split(/\s+/)[0]);
+  const { coreImages } = JSON.parse(release);
+  if (!coreImages?.web || !coreImages?.builder) throw new Error(`${where}'s release.json names no images of the core: ${release}`);
+  const theirs = (image, program) => {
+    const here = quietly('image', 'inspect', '--format', '{{.Id}}', image) !== null;
+    try {
+      return docker('run', '--rm', ...on, '--entrypoint', 'sha256sum', image, program).split(/\s+/)[0];
+    } finally {
+      if (!here) quietly('image', 'rm', image);
+    }
+  };
+  if (theirs(coreImages.web, '/usr/bin/caddy') !== caddy) throw new Error(`${where}'s Caddy is not the one in ${coreImages.web}`);
+  if (theirs(coreImages.builder, '/usr/local/bin/git-lfs') !== lfs) throw new Error(`${where}'s Git LFS is not the one in ${coreImages.builder}`);
+  return { caddy, gitLfs, ...coreImages };
+}
+
 // That a start installed nothing: npm keeps its cache in a program's home, which the image holds none of, so a
 // start that ran npm in the builder's or the preview's copy of the site leaves one.
 export function installedNothing(name) {

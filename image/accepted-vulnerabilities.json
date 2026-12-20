@@ -1,0 +1,57 @@
+[
+  {
+    "image": "konzilo-demo",
+    "package": "tar",
+    "version": "7.5.22",
+    "vulnerabilities": [
+      "GHSA-25mm-r35j-6hgm",
+      "GHSA-343g-5v7x-x325",
+      "GHSA-3wwj-8j6r-q339",
+      "GHSA-4pf9-5fpx-xmr6",
+      "GHSA-5qxq-cgm8-6j7r",
+      "GHSA-6wwr-g865-f46r",
+      "GHSA-72fp-85cc-g945",
+      "GHSA-7c32-79xj-j3jp",
+      "GHSA-9239-v992-p74f",
+      "GHSA-98v3-7xjr-fg83",
+      "GHSA-9hmx-4f52-v64x",
+      "GHSA-ffhw-4r4q-5cwv",
+      "GHSA-gvrf-jx37-rjv5",
+      "GHSA-hqgx-p3r3-2cfg",
+      "GHSA-jmj2-9c5q-vw73",
+      "GHSA-mhqm-9wj8-w7r4",
+      "GHSA-mpg7-vg3p-wc3m",
+      "GHSA-ph3c-p786-j4rp",
+      "GHSA-qv2w-fc3h-pm27",
+      "GHSA-rgjp-p5j7-w36x",
+      "GHSA-wpwg-r92p-fjjh",
+      "GHSA-xm6h-2993-3ch9"
+    ],
+    "until": "2027-01-28",
+    "why": "npm 11.21.3, as Node 26.15.0 ships it, holds its own tar 7.5.22, as in the core's builder image, which the core accepts until the same day for the same reason: GHSA-ph3c-p786-j4rp is fixed in tar 7.5.24, which no release of npm bundles yet, GHSA-7c32-79xj-j3jp in tar 8.0.2, and the rest in tar 8, which npm does not take. The image runs npm only while it is built; a start runs none, which the visitor check holds to."
+  },
+  {
+    "image": "konzilo-demo",
+    "package": "golang.org/x/net",
+    "version": "v0.63.0",
+    "vulnerabilities": [
+      "GO-2026-7051",
+      "GO-2026-7052"
+    ],
+    "until": "2027-01-31",
+    "why": "Forgejo 17.0.3 and Mailpit v1.34.1, which the core's versions.env pins at the release the image is on, are built with golang.org/x/net 0.63.0; Forgejo 17.0.4 takes 0.64.0 and Mailpit v1.35.1 0.65.0. The image runs the Forgejo and the Mailpit the core pins, and takes up no release of the core until the lockstep with it is taken up again, in the core's Package 04D; it takes the fix when the core raises its pins. Both serve the image's own computer alone, on 127.0.0.1."
+  },
+  {
+    "image": "konzilo-demo",
+    "package": "stdlib",
+    "version": "go1.27.4",
+    "vulnerabilities": [
+      "GO-2026-7037",
+      "GO-2026-7038",
+      "GO-2026-7051",
+      "GO-2026-7052"
+    ],
+    "until": "2027-01-31",
+    "why": "Mailpit v1.34.1, which the core's versions.env pins at the release the image is on, is built with Go 1.27.4; Mailpit v1.35.1 is built with Go 1.27.5, which fixes these. The image runs the Mailpit the core pins, and takes up no release of the core until the lockstep with it is taken up again, in the core's Package 04D; it takes the fix when the core raises its pin. Its page and its SMTP port serve the image's own computer alone, the SMTP port the container's loopback."
+  }
+]

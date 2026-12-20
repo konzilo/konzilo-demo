@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Both architectures: the image built for linux/amd64 and linux/arm64 at once, its size for each, and the one
 // that is not this machine's started under emulation as a visitor would start it: its programs are the target's,
-// it answers on all four origins, it searches, its first build after the start ends well, the Admin signs in
-// through the buttons, the live preview starts, a save is built with the target's native packages (the intake's
-// pictures, Astro and the index) and goes live, and Ctrl-C stops it.
+// Caddy and Git LFS the same files as in the core's images for it, with no apt, dpkg or CPAN; it answers on all
+// four origins, it searches, its first build after the start ends well, the Admin signs in through the buttons, the
+// live preview starts, a save is built with the target's native packages (the intake's pictures, Astro and the
+// index) and goes live, and Ctrl-C stops it.
 //
 //   npm run image:check:arches
 //   npm run image:check:arches -- --no-build
@@ -14,7 +15,7 @@
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG, HERE } from '../build.mjs';
-import { docker, firstBuildDone, installedNothing, memory, openBrowser, origin, pause, person, previewTab, quietly, save, say, signInToEditor, startImage } from './lib.mjs';
+import { coreProgramsOnly, docker, firstBuildDone, installedNothing, memory, openBrowser, origin, pause, person, previewTab, quietly, save, say, signInToEditor, startImage } from './lib.mjs';
 
 const { values } = parseArgs({ options: { 'no-build': { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, tag: { type: 'string', default: DEFAULT_TAG }, site: { type: 'string', default: 'HEAD' } } });
 const tag = values.tag;
@@ -40,12 +41,13 @@ try {
   // two bytes at offset 18, is 3e 00 for x86-64 and b7 00 for AArch64.
   const ELF = { 'linux/amd64': '3e 00', 'linux/arm64': 'b7 00' };
   for (const platform of ['linux/amd64', 'linux/arm64']) {
-    const programs = ['/usr/local/bin/node', '/usr/local/bin/forgejo', '/usr/local/bin/caddy', '/usr/local/bin/typesense-server'];
+    const programs = ['/usr/local/bin/node', '/usr/local/bin/forgejo', '/usr/local/bin/caddy', '/usr/local/bin/git-lfs', '/usr/local/bin/typesense-server', '/usr/local/bin/mailpit'];
     const lines = docker('run', '--rm', '--platform', platform, '--entrypoint', 'sh', tag, '-c', `uname -m; for p in ${programs.join(' ')}; do od -An -tx1 -j18 -N2 "$p"; done`).split('\n').map((line) => line.trim());
     if (lines[0] !== MACHINE[platform]) fail(`the image for ${platform} runs as ${lines[0]}`);
     const wrong = programs.filter((_, index) => lines[index + 1] !== ELF[platform]);
     if (wrong.length > 0) fail(`in the image for ${platform}, ${wrong.join(', ')} are built for another machine`);
-    say(`${platform}: runs as ${lines[0]}, its programs built for it`);
+    const core = coreProgramsOnly(tag, platform);
+    say(`${platform}: runs as ${lines[0]}, its programs built for it; no apt, dpkg or CPAN; Caddy and ${core.gitLfs} the core's own, as in its images for ${platform}`);
   }
 
   say(`${OTHER}, under emulation: docker run --rm --platform ${OTHER} -p 127.0.0.1:8080-8084:8080-8084 ${tag}`);

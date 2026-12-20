@@ -20,7 +20,8 @@
     "image:build": "node image/build.mjs",
     "image:test": "node --test image/tests/",
     "image:check": "node image/checks/visitor.mjs",
-    "image:check:arches": "node image/checks/arches.mjs"
+    "image:check:arches": "node image/checks/arches.mjs",
+    "image:release": "node image/release.mjs"
   },
   "dependencies": {
     "@kntnt/konzilo": "file:vendor/kntnt-konzilo-0.41.0.tgz",

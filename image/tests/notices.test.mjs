@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
 import { buildInfoIn, escaped, modulesOf } from '../notices/caddy-modules.mjs';
+import { versionOf as gitLfsVersionOf } from '../notices/git-lfs.mjs';
 import { packagesOf, versionOf } from '../notices/mailpit.mjs';
 import { debianLicensesIn, debianPackagesIn, licenseOf, npmPackagesIn, unsourced } from '../notices/walk.mjs';
 
@@ -122,5 +123,15 @@ describe('the notices', () => {
       { name: 'dompurify', version: '3.5.0', license: '(MPL-2.0 OR Apache-2.0)' },
       { name: 'vue', version: '3.5.0', license: 'MIT' },
     ]);
+  });
+
+  // The core builds Git LFS as what a module of the build's own requires, so its build information names Git LFS
+  // among the modules, with its version, where its makers' own build names it as the main module.
+  test('read Git LFS\'s version from its build information, as the core builds it or as its makers do', () => {
+    const core = 'path\tgithub.com/git-lfs/git-lfs/v3\nmod\tbuild\t(devel)\t\ndep\tgithub.com/git-lfs/git-lfs/v3\tv3.8.1\th1:A=\ndep\tgolang.org/x/net\tv0.64.0\th1:B=\n';
+    assert.deepEqual(gitLfsVersionOf(core), { version: 'v3.8.1', tag: 'v3.8.1' });
+    const makers = 'path\tgithub.com/git-lfs/git-lfs/v3\nmod\tgithub.com/git-lfs/git-lfs/v3\tv3.8.1\t\ndep\tgolang.org/x/net\tv0.47.0\th1:B=\n';
+    assert.deepEqual(gitLfsVersionOf(makers), { version: 'v3.8.1', tag: 'v3.8.1' });
+    assert.throws(() => gitLfsVersionOf('path\tsomething/else\n'), /names no version of github\.com\/git-lfs\/git-lfs/);
   });
 });

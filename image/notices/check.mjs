@@ -2,7 +2,7 @@
 // In the image: every part it holds is named in its notices, /usr/share/doc/konzilo-demo/. It looks at what the
 // image holds, not at what the notices say: every program in /usr/local/bin and every folder in /opt, every
 // Debian package dpkg has installed, every npm package in every tree of node_modules, every Go module the image's
-// Caddy and Mailpit are built from, and the folders of the image's own software; that each part under the GPL, the LGPL or the
+// Caddy, Git LFS and Mailpit are built from, and the folders of the image's own software; that each part under the GPL, the LGPL or the
 // AGPL, and each library or package such a part bundles, names where its maker publishes its source at the version
 // the image holds; and that each license text a part names is there. It prints what it found, and exits 1 at
 // anything not named.
@@ -93,8 +93,8 @@ for (const root of ['/konzilo', '/builder-work/site']) {
 problems.push(...unsourced({ parts, debian, bundled }));
 found.push(`${parts.filter((one) => one.copyleft).length} parts under a copyleft license, each with the address of its source`);
 
-// Every Go module the image's Caddy and Mailpit are built from, with its licence and notice files: Caddy's by what it
-// says of its build, Mailpit's by the build information its program holds.
+// Every Go module the image's Caddy, Git LFS and Mailpit are built from, with its licence and notice files: Caddy's by
+// what it says of its build, Git LFS's and Mailpit's by the build information each program holds.
 const goModules = (program, modules, folder) => {
   const listed = new Map(JSON.parse(readFileSync(join(DOC, folder, 'modules.json'), 'utf8')).map((one) => [`${one.module}@${one.version}`, one]));
   for (const { path, version } of modules) {
@@ -107,6 +107,7 @@ const goModules = (program, modules, folder) => {
 };
 goModules('Caddy', modulesOf(execFileSync('/usr/local/bin/caddy', ['build-info'], { encoding: 'utf8' })), 'licenses/caddy/modules');
 goModules('Mailpit', modulesOf(buildInfoIn(readFileSync('/usr/local/bin/mailpit')).info), 'licenses/mailpit/modules');
+goModules('Git LFS', modulesOf(buildInfoIn(readFileSync('/usr/local/bin/git-lfs')).info), 'licenses/git-lfs/modules');
 
 // Each text a part names.
 for (const part of parts) {

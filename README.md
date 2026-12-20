@@ -59,7 +59,14 @@ The image holds the site and its demo content, [Konzilo](https://github.com/konz
 docker run --rm --entrypoint cat ghcr.io/konzilo/konzilo-demo /usr/share/doc/konzilo-demo/NOTICES.md
 ```
 
-The image is built from this repository, by `npm run image:build`, from the [`Dockerfile`](Dockerfile) and [`image/`](image/). [`docs/brief.md`](docs/brief.md) says what the project is for.
+Each release of the image is scanned for known vulnerabilities before it is published, and signed by the Konzilo maintainers' key, the one Konzilo's own images are signed by, with a list of what the image for each platform holds, attested by the same key. To check the signature with [cosign](https://github.com/sigstore/cosign) and Konzilo's public key, telling cosign not to look for it in a transparency log, since the signatures are kept beside the image alone:
+
+```
+curl -fsSLO https://raw.githubusercontent.com/konzilo/konzilo/main/compose/image-signing-key.pub
+cosign verify --key image-signing-key.pub --insecure-ignore-tlog=true ghcr.io/konzilo/konzilo-demo
+```
+
+The image is built from this repository, by `npm run image:build`, from the [`Dockerfile`](Dockerfile) and [`image/`](image/), and released by `npm run image:release`. [`docs/brief.md`](docs/brief.md) says what the project is for.
 
 ## License
 
