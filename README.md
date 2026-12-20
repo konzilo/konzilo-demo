@@ -66,6 +66,8 @@ curl -fsSLO https://raw.githubusercontent.com/konzilo/konzilo/main/compose/image
 cosign verify --key image-signing-key.pub --insecure-ignore-tlog=true ghcr.io/konzilo/konzilo-demo
 ```
 
+Konzilo's [`compose/README.md`](https://github.com/konzilo/konzilo/blob/main/compose/README.md) says how to read each platform's list of contents the same way, with `cosign verify-attestation`.
+
 The image is built from this repository, by `npm run image:build`, from the [`Dockerfile`](Dockerfile) and [`image/`](image/), and released by `npm run image:release`. [`docs/brief.md`](docs/brief.md) says what the project is for.
 
 ## License
