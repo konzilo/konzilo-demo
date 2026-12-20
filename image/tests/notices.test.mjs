@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
 import { buildInfoIn, escaped, modulesOf } from '../notices/caddy-modules.mjs';
-import { versionOf as gitLfsVersionOf } from '../notices/git-lfs.mjs';
+import { modulesOf as gitLfsModulesOf, versionOf as gitLfsVersionOf } from '../notices/git-lfs.mjs';
 import { packagesOf, versionOf } from '../notices/mailpit.mjs';
 import { debianLicensesIn, debianPackagesIn, licenseOf, npmPackagesIn, unsourced } from '../notices/walk.mjs';
 
@@ -125,13 +125,18 @@ describe('the notices', () => {
     ]);
   });
 
-  // The core builds Git LFS as what a module of the build's own requires, so its build information names Git LFS
-  // among the modules, with its version, where its makers' own build names it as the main module.
-  test('read Git LFS\'s version from its build information, as the core builds it or as its makers do', () => {
-    const core = 'path\tgithub.com/git-lfs/git-lfs/v3\nmod\tbuild\t(devel)\t\ndep\tgithub.com/git-lfs/git-lfs/v3\tv3.8.1\th1:A=\ndep\tgolang.org/x/net\tv0.64.0\th1:B=\n';
+  // The core builds Git LFS's package from a module of its own that requires it (its compose/builder/Dockerfile), and
+  // Go names the module that holds the program's package as the main one, `mod`, with its version and sum, as the
+  // core's program of 0.41.0 does; its makers' own build names it so too.
+  test('read Git LFS\'s version and its modules from its build information, its own module among them', () => {
+    const core = 'path\tgithub.com/git-lfs/git-lfs/v3\nmod\tgithub.com/git-lfs/git-lfs/v3\tv3.8.1\th1:SzfllBjlYuSaswBmhUeDPGgXSA74aIQ3/QHxbZmyyfM=\ndep\tgolang.org/x/net\tv0.64.0\th1:B=\n';
     assert.deepEqual(gitLfsVersionOf(core), { version: 'v3.8.1', tag: 'v3.8.1' });
+    assert.deepEqual(gitLfsModulesOf(core), [{ path: 'github.com/git-lfs/git-lfs/v3', version: 'v3.8.1' }, { path: 'golang.org/x/net', version: 'v0.64.0' }]);
     const makers = 'path\tgithub.com/git-lfs/git-lfs/v3\nmod\tgithub.com/git-lfs/git-lfs/v3\tv3.8.1\t\ndep\tgolang.org/x/net\tv0.47.0\th1:B=\n';
     assert.deepEqual(gitLfsVersionOf(makers), { version: 'v3.8.1', tag: 'v3.8.1' });
+    assert.deepEqual(gitLfsModulesOf(makers).map((one) => one.path), ['github.com/git-lfs/git-lfs/v3', 'golang.org/x/net']);
+    const required = 'path\tgithub.com/git-lfs/git-lfs/v3\nmod\tbuild\t(devel)\t\ndep\tgithub.com/git-lfs/git-lfs/v3\tv3.8.1\th1:A=\n';
+    assert.deepEqual(gitLfsModulesOf(required), [{ path: 'github.com/git-lfs/git-lfs/v3', version: 'v3.8.1' }], 'once, where a module of the build requires it');
     assert.throws(() => gitLfsVersionOf('path\tsomething/else\n'), /names no version of github\.com\/git-lfs\/git-lfs/);
   });
 });

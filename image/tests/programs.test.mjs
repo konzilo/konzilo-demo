@@ -3,9 +3,11 @@
 // image makes and its preparation keeps, alike.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { BACKUP_STATE, environmentOf, FORM_RECIPIENTS, MAIL_PORT, PROGRAMS, searchCheck, SERVICE_PATH, SOURCES_READY, START } from '../runtime/programs.mjs';
 
@@ -158,6 +160,11 @@ describe('the folders', () => {
   const prepare = readFileSync(new URL('../runtime/prepare.mjs', import.meta.url), 'utf8');
   const listIn = (name) => [...new RegExp(`const ${name} = \\[([^\\]]*)\\]`).exec(prepare)[1].matchAll(/'([^']+)'/g)].map((found) => found[1]);
   const made = /folders="([^"]*)"/.exec(base)[1].split(/\s+/).filter(Boolean);
+
+  test('base.sh is a script sh reads', () => {
+    const read = spawnSync('sh', ['-n', fileURLToPath(new URL('../base.sh', import.meta.url))], { encoding: 'utf8' });
+    assert.equal(read.status, 0, read.stderr);
+  });
 
   test('base.sh makes exactly the folders the preparation keeps', () => {
     assert.deepEqual([...made].sort(), [...listIn('STATE')].sort());

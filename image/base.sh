@@ -12,7 +12,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get upgrade -qq -y >/dev/null
 apt-get install -qq -y --no-install-recommends git ca-certificates tini >/dev/null
-test -x /usr/local/bin/git-lfs || { echo 'base.sh: the core\'s Git LFS is not in /usr/local/bin' >&2; exit 1; }
+test -x /usr/local/bin/git-lfs || { echo "base.sh: the core's Git LFS is not in /usr/local/bin" >&2; exit 1; }
 git lfs install --skip-repo --system >/dev/null
 rm -rf /usr/bin/cpan /usr/bin/cpan5.* /usr/bin/instmodsh /usr/share/perl/*/CPAN.pm /usr/share/perl/*/CPAN
 apt-get purge -qq -y --allow-remove-essential --auto-remove apt >/dev/null

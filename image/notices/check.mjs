@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 import { buildInfoIn, modulesOf } from './caddy-modules.mjs';
+import { modulesOf as gitLfsModulesOf } from './git-lfs.mjs';
 import { debianPackagesIn, npmPackagesIn, unsourced } from './walk.mjs';
 
 const DOC = process.argv[2] ?? '/usr/share/doc/konzilo-demo';
@@ -107,7 +108,7 @@ const goModules = (program, modules, folder) => {
 };
 goModules('Caddy', modulesOf(execFileSync('/usr/local/bin/caddy', ['build-info'], { encoding: 'utf8' })), 'licenses/caddy/modules');
 goModules('Mailpit', modulesOf(buildInfoIn(readFileSync('/usr/local/bin/mailpit')).info), 'licenses/mailpit/modules');
-goModules('Git LFS', modulesOf(buildInfoIn(readFileSync('/usr/local/bin/git-lfs')).info), 'licenses/git-lfs/modules');
+goModules('Git LFS', gitLfsModulesOf(buildInfoIn(readFileSync('/usr/local/bin/git-lfs')).info), 'licenses/git-lfs/modules');
 
 // Each text a part names.
 for (const part of parts) {

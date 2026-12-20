@@ -2,9 +2,10 @@
 // When the image is built, in the Dockerfile's stage `git-lfs-modules`: what the notices need of Git LFS, which the
 // image copies from the core's builder image. Its version and the Go modules it is built from come from the build
 // information the program holds (buildInfoIn() of caddy-modules.mjs), since the program is the target's and may not
-// run here; each module's licence and notice files from the Go module proxy, as Caddy's. The core builds Git LFS as
-// what a module of the build's own requires, so Git LFS is itself among those modules, with its own licence. The
-// build stops when any of it cannot be read.
+// run here; each module's licence and notice files from the Go module proxy, as Caddy's. The core builds Git LFS's
+// package from a module of its own that requires it, and Go names the module that holds the program's package, Git
+// LFS's, as the main one, so modulesOf() puts it among the modules, with its own licence. The build stops when any
+// of it cannot be read.
 //
 //   node git-lfs.mjs <git-lfs program> <folder to write>
 //
@@ -15,16 +16,24 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { buildInfoIn, modulesOf, writeModules } from './caddy-modules.mjs';
+import { buildInfoIn, modulesOf as depsOf, writeModules } from './caddy-modules.mjs';
 
 const MODULE = 'github.com/git-lfs/git-lfs/v3';
 
-// Git LFS's version as its build information names it, the main module's in its makers' build or a module's
-// required in the core's, and the tag it stands for, without what follows a `+`.
+// Git LFS's version as its build information names it, the main module's, as in the core's build and its makers',
+// or a module's a build of another module requires, and the tag it stands for, without what follows a `+`.
 export function versionOf(info) {
   const version = new RegExp(`^(?:mod|dep)\\s+${MODULE.replaceAll('.', '\\.')}\\s+(v\\S+)`, 'm').exec(info)?.[1];
   if (!version) throw new Error('git-lfs: its build information names no version of github.com/git-lfs/git-lfs');
   return { version, tag: version.split('+')[0] };
+}
+
+// The Go modules Git LFS is built from, its own first: the main module, where Go names Git LFS's so, and every
+// module it requires, Git LFS's once where a module of the build requires it.
+export function modulesOf(info) {
+  const deps = depsOf(info);
+  const main = new RegExp(`^mod\\s+${MODULE.replaceAll('.', '\\.')}\\s+(v\\S+)`, 'm').exec(info)?.[1];
+  return main && !deps.some((one) => one.path === MODULE) ? [{ path: MODULE, version: main }, ...deps] : deps;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

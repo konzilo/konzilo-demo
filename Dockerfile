@@ -248,7 +248,7 @@ COPY --from=core-target /konzilo /konzilo
 COPY --from=editor /editor /srv/admin
 COPY --from=site --exclude=demo-content /site /site
 COPY --from=image runtime /konzilo-demo
-COPY --from=image notices/walk.mjs notices/check.mjs notices/caddy-modules.mjs notices/mailpit.mjs /konzilo-demo/notices/
+COPY --from=image notices/walk.mjs notices/check.mjs notices/caddy-modules.mjs notices/mailpit.mjs notices/git-lfs.mjs /konzilo-demo/notices/
 COPY --from=assemble /out/ /
 COPY --from=notices /usr/share/doc/konzilo-demo /usr/share/doc/konzilo-demo
 COPY --from=release /out/release.json /konzilo-demo/release.json
