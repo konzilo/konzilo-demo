@@ -16,6 +16,11 @@ export const origin = (port) => `http://localhost:${port}`;
 export const MAIL_PORT = 8084;
 export const MAILBOX_SMTP_PORT = 1025;
 
+// The port the web server answers the editors' service at, whether the visitors' service and the live preview answer,
+// for the site's status address, /_konzilo/health on the admin host (the core's compose/web/Caddyfile). It listens at
+// every address, since the two are in containers of their own in Compose, and nothing publishes it.
+export const WEB_ASKED_PORT = 2082;
+
 // The recipient of each of the site's forms, which prepare.mjs keeps in the service's data as an Admin keeps it on
 // the Mail page, so that a form sent on the site is mailed to the local mailbox with no Admin's action. Each is
 // fictional, at a domain reserved for examples (RFC 2606); every form the site description declares has one, or the
@@ -75,6 +80,7 @@ export const ENVIRONMENT = {
   KONZILO_PEER_EDITORS: 'http://127.0.0.1:4100',
   KONZILO_PEER_VISITORS: 'http://127.0.0.1:4200',
   KONZILO_PEER_PREVIEW: 'http://127.0.0.1:4000',
+  KONZILO_PEER_WEB: `http://127.0.0.1:${WEB_ASKED_PORT}`,
   KONZILO_PEER_MAILBOX: `127.0.0.1:${MAILBOX_SMTP_PORT}`,
   KONZILO_LISTEN: '127.0.0.1',
   KONZILO_WEBHOOK_HOST: 'loopback',
@@ -162,7 +168,7 @@ export const PROGRAMS = {
     label: 'Typesense',
     command: ['typesense-server', '--data-dir', '/typesense-data', '--config', '/typesense-secret/typesense.ini',
       '--api-address', '127.0.0.1', '--api-port', '8108', '--peering-address', '127.0.0.1', '--peering-port', '8107',
-      '--reset-peers-on-error'],
+      '--reset-peers-on-error', '--thread-pool-size', '1', '--num-collections-parallel-load', '1'],
     ready: answers('http://127.0.0.1:8108/health', async (answer) => answer.ok && (await answer.json()).ok === true),
   },
   web: {

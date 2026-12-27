@@ -1,71 +1,100 @@
-// Where the image takes the core from: what the site pins, and whether a packed core is the tag's source.
+// Where the image takes Konzilo from: the release that Konzilo's own command takes for the site's major, out of its
+// store, and the core's images as that release's Compose file names them. The command here is a stand-in that keeps a
+// release in a store as Konzilo's does, and says its version.
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
-import { CORE_SOURCE, coreImagesIn, pinOf, tarballDiffers } from '../lib/core.mjs';
+import { coreImagesIn, storeOf, takeCore } from '../lib/core.mjs';
 
-const folder = mkdtempSync(join(tmpdir(), 'core-test-'));
+const folder = realpathSync(mkdtempSync(join(tmpdir(), 'core-test-')));
 after(() => rmSync(folder, { recursive: true, force: true }));
 
+const web = `ghcr.io/konzilo/konzilo-web:0.45.1@sha256:${'1'.repeat(64)}`;
+const builder = `ghcr.io/konzilo/konzilo-builder:0.45.1@sha256:${'2'.repeat(64)}`;
+const COMPOSE = [
+  'services:',
+  '  forgejo:',
+  '    image: data.forgejo.org/forgejo/forgejo:${FORGEJO}-rootless@sha256:${FORGEJO_DIGEST}',
+  '  web:',
+  `    image: ${web}`,
+  '  builder:',
+  `    image: ${builder}`,
+  '  preview:',
+  `    image: ${builder}`,
+  '  editors:',
+  `    image: ghcr.io/konzilo/konzilo-service:0.45.1@sha256:${'3'.repeat(64)}`,
+].join('\n');
+
+const write = (path, text) => {
+  mkdirSync(join(path, '..'), { recursive: true });
+  writeFileSync(path, text);
+};
+
+// A site that names the major 0.45, a store that holds the release 0.45.1, and a command that says `says`, exits with
+// `exit`, and writes the folder it ran in to `asked`.
+function given({ says = '0.45.1', exit = 0, without = [] } = {}) {
+  const root = mkdtempSync(join(folder, 'given-'));
+  const site = join(root, 'site');
+  write(join(site, 'package.json'), JSON.stringify({ engines: { konzilo: '0.45' } }));
+  const store = join(root, 'store');
+  const release = join(store, 'releases/0.45.1');
+  if (!without.includes('compose')) write(join(release, 'core/compose/compose.yaml'), COMPOSE);
+  if (!without.includes('package')) write(join(release, 'cli/node_modules/@konzilo/core/package.json'), '{}');
+  const command = join(root, 'konzilo');
+  write(command, `#!/bin/sh\npwd > "${join(root, 'asked')}"\necho "$@" >> "${join(root, 'asked')}"\necho 'konzilo: took Konzilo 0.45.1' >&2\necho '${says}'\nexit ${exit}\n`);
+  chmodSync(command, 0o755);
+  const env = { PATH: process.env.PATH, HOME: join(root, 'home'), KONZILO_STORE: store };
+  return { site, store, release, command, env, asked: () => readFileSync(join(root, 'asked'), 'utf8').trim().split('\n') };
+}
+
 describe('the core', () => {
-  test('reads the pins a site may have', () => {
-    const pinned = (spec) => pinOf({ dependencies: { '@kntnt/konzilo': spec } });
-    assert.deepEqual(pinned('github:konzilo/konzilo#v0.4.0'), { kind: 'tag', spec: 'github:konzilo/konzilo#v0.4.0', tag: 'v0.4.0' });
-    assert.equal(pinned('git+https://github.com/konzilo/konzilo.git#v0.5.0').tag, 'v0.5.0');
-    assert.equal(pinned('github:Kntnt/konzilo#v0.3.0').tag, 'v0.3.0');
-    assert.deepEqual(pinned('file:vendor/kntnt-konzilo-0.5.0.tgz'), { kind: 'file', spec: 'file:vendor/kntnt-konzilo-0.5.0.tgz', path: 'vendor/kntnt-konzilo-0.5.0.tgz' });
-    assert.equal(pinned('0.5.0').version, '0.5.0');
-    assert.throws(() => pinned('github:Someone/else#main'), /cannot take/);
-    assert.throws(() => pinOf({ dependencies: {} }), /does not depend/);
+  test('is the release Konzilo\'s command takes for the site, asked in the site\'s folder, out of its store', () => {
+    const { site, release, command, env, asked } = given();
+    const core = takeCore({ site, env, command });
+    assert.deepEqual(asked(), [site, '--version']);
+    assert.equal(core.version, '0.45.1');
+    assert.equal(core.compose, join(release, 'core'));
+    assert.equal(core.texts, join(release, 'cli/node_modules/@konzilo/core'));
+    assert.deepEqual(core.images, { web, builder });
+    assert.match(core.note, /^Konzilo 0\.45\.1, the newest release of 0\.45,/);
   });
 
-  test('tells every file of a packed core that differs from the source', () => {
-    const source = join(folder, 'source');
-    const packed = join(folder, 'pack', 'package');
-    for (const root of [source, packed]) {
-      mkdirSync(join(root, 'src'), { recursive: true });
-      writeFileSync(join(root, 'package.json'), '{"version":"0.5.0"}\n');
-      writeFileSync(join(root, 'src/a.js'), 'export const a = 1;\n');
-    }
-    const tarball = join(folder, 'core.tgz');
-    execFileSync('tar', ['-czf', tarball, '-C', join(folder, 'pack'), 'package']);
-    assert.deepEqual(tarballDiffers(tarball, source), []);
-    writeFileSync(join(packed, 'src/a.js'), 'export const a = 2;\n');
-    writeFileSync(join(packed, 'src/b.js'), 'export const b = 1;\n');
-    execFileSync('tar', ['-czf', tarball, '-C', join(folder, 'pack'), 'package']);
-    assert.deepEqual(tarballDiffers(tarball, source).sort(), ['src/a.js', 'src/b.js']);
+  test('is found in the store the command keeps where nothing names one', () => {
+    assert.equal(storeOf({ HOME: '/home/a' }), '/home/a/.local/share/konzilo');
+    assert.equal(storeOf({ HOME: '/home/a', XDG_DATA_HOME: '/data' }), '/data/konzilo');
+    assert.equal(storeOf({ HOME: '/home/a', KONZILO_STORE: '/store' }), '/store');
+    assert.equal(storeOf({}), join(homedir(), '.local/share/konzilo'));
   });
 
-  test('takes the core from one of the two places, which one line chooses', () => {
-    assert.ok(['integration', 'pinned'].includes(CORE_SOURCE.from));
+  test('is never a checkout, whose images nobody has signed', () => {
+    const { site, command, env } = given();
+    assert.throws(() => takeCore({ site, env: { ...env, KONZILO_CHECKOUT: '/a/checkout' }, command }), /KONZILO_CHECKOUT names \/a\/checkout, and the image takes Konzilo from a release alone/);
   });
 
-  // Caddy and Git LFS are copied from the core's own images, as the release's Compose file names them by their
-  // digests: the web server's and the builder's, each once, of the version the site pins.
+  test('stops, saying why, where the command is not there, gives no release, or says no version', () => {
+    const { site, env } = given();
+    assert.throws(() => takeCore({ site, env, command: join(folder, 'no-konzilo') }), /konzilo, is not on the PATH/);
+    const refused = given({ exit: 1 });
+    assert.throws(() => takeCore(refused), /gave no release/);
+    const odd = given({ says: 'Konzilo' });
+    assert.throws(() => takeCore(odd), /said "Konzilo", which is no version/);
+  });
+
+  test('stops where the store holds no part of the release where the command keeps it, naming the part', () => {
+    assert.throws(() => takeCore(given({ without: ['compose'] })), /holds no Compose files of Konzilo 0\.45\.1/);
+    assert.throws(() => takeCore(given({ without: ['package'] })), /holds no package of Konzilo 0\.45\.1/);
+  });
+
+  // The core with Astro, Git LFS, Caddy and the editor are copied from the core's own images, as the release's Compose
+  // file names them by their digests: the web server's and the builder's, each once, of the release's version.
   test('reads the web server\'s and the builder\'s images from a release\'s Compose file, by tag and digest', () => {
-    const web = `ghcr.io/konzilo/konzilo-web:0.41.0@sha256:${'1'.repeat(64)}`;
-    const builder = `ghcr.io/konzilo/konzilo-builder:0.41.0@sha256:${'2'.repeat(64)}`;
-    const compose = [
-      'services:',
-      '  forgejo:',
-      '    image: data.forgejo.org/forgejo/forgejo:${FORGEJO}-rootless@sha256:${FORGEJO_DIGEST}',
-      '  web:',
-      `    image: ${web}`,
-      '  builder:',
-      `    image: ${builder}`,
-      '  preview:',
-      `    image: ${builder}`,
-      '  editors:',
-      `    image: ghcr.io/konzilo/konzilo-service:0.41.0@sha256:${'3'.repeat(64)}`,
-    ].join('\n');
-    assert.deepEqual(coreImagesIn(compose, '0.41.0'), { web, builder });
-    assert.throws(() => coreImagesIn(compose, '0.42.0'), /names konzilo-web at 0\.41\.0, not at the version the site pins, 0\.42\.0/);
-    assert.throws(() => coreImagesIn(compose.replace(/^ {4}image: .*konzilo-builder.*$/gm, '    build: .'), '0.41.0'), /names no konzilo-builder by its digest/);
-    assert.throws(() => coreImagesIn(`${compose}\n  sources:\n    image: ghcr.io/konzilo/konzilo-builder:0.41.0@sha256:${'4'.repeat(64)}`, '0.41.0'), /names konzilo-builder by two digests/);
+    assert.deepEqual(coreImagesIn(COMPOSE, '0.45.1'), { web, builder });
+    assert.throws(() => coreImagesIn(COMPOSE, '0.46.0'), /names konzilo-web at 0\.45\.1, not at the release's own version, 0\.46\.0/);
+    assert.throws(() => coreImagesIn(COMPOSE.replace(/^ {4}image: .*konzilo-builder.*$/gm, '    build: .'), '0.45.1'), /names no konzilo-builder by its digest/);
+    assert.throws(() => coreImagesIn(`${COMPOSE}\n  sources:\n    image: ghcr.io/konzilo/konzilo-builder:0.45.1@sha256:${'4'.repeat(64)}`, '0.45.1'), /names konzilo-builder by two digests/);
   });
 });

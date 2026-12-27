@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { BACKUP_STATE, environmentOf, FORM_RECIPIENTS, MAIL_PORT, PROGRAMS, searchCheck, SERVICE_PATH, SOURCES_READY, START } from '../runtime/programs.mjs';
+import { BACKUP_STATE, environmentOf, FORM_RECIPIENTS, MAIL_PORT, PROGRAMS, searchCheck, SERVICE_PATH, SOURCES_READY, START, WEB_ASKED_PORT } from '../runtime/programs.mjs';
 
 let answer = () => {};
 const server = createServer((request, response) => answer(request, response));
@@ -139,6 +139,18 @@ describe('the start', () => {
     assert.notEqual(PROGRAMS.backup.background, true, 'the ready line waits for it');
   });
 
+  // The status address, /_konzilo/health on the admin host, says whether every program answers, and the service learns
+  // it of the visitors' role and the preview from the web server.
+  test('has the editors\' service ask the web server on the loopback whether the visitors\' service and the preview answer', () => {
+    assert.equal(WEB_ASKED_PORT, 2082);
+    assert.equal(environmentOf(PROGRAMS.editors, {}).KONZILO_PEER_WEB, 'http://127.0.0.1:2082');
+  });
+
+  test('gives Typesense no more threads than the core\'s Compose does', () => {
+    const { command } = PROGRAMS.typesense;
+    for (const [option, value] of [['--thread-pool-size', '1'], ['--num-collections-parallel-load', '1']]) assert.equal(command[command.indexOf(option) + 1], value, option);
+  });
+
   test('runs the service\'s two roles with a PATH of /usr/local/bin alone, as the core\'s service image does, by the same command', () => {
     assert.equal(SERVICE_PATH, '/usr/local/bin');
     for (const role of ['editors', 'visitors']) {
@@ -201,9 +213,10 @@ describe('the folders', () => {
   });
 });
 
-// Caddy and Git LFS come from the core's own images, by the digests its release names (image/lib/core.mjs), for the
-// target and for the build machine alike, and from no makers' image of their own.
-describe('the core\'s programs', () => {
+// Everything of the core comes from the core's own images, by the digests its release names (image/lib/core.mjs), for
+// the target and for the build machine alike: the core with Astro, Caddy, the editor and Git LFS, none of them built or
+// installed here, and none from a makers' image of its own.
+describe('what is the core\'s', () => {
   const dockerfile = readFileSync(new URL('../../Dockerfile', import.meta.url), 'utf8');
   const stages = Object.fromEntries([...dockerfile.matchAll(/^FROM (?:--platform=(\S+) )?(\S+) AS (\S+)$/gm)].map(([, platform, from, name]) => [name, { platform, from }]));
 
@@ -215,10 +228,19 @@ describe('the core\'s programs', () => {
     assert.ok(!Object.values(stages).some(({ from }) => /^caddy:/.test(from)), 'no stage of Caddy\'s makers\' image');
   });
 
-  test('copies Caddy and Git LFS from them alone', () => {
-    const copies = (program) => [...dockerfile.matchAll(new RegExp(`^COPY --from=(\\S+) (\\S*/${program}) `, 'gm'))].map(([, from, path]) => `${from} ${path}`);
-    assert.deepEqual([...new Set(copies('caddy'))].sort(), ['core-web /usr/bin/caddy', 'core-web-here /usr/bin/caddy']);
-    assert.deepEqual([...new Set(copies('git-lfs'))].sort(), ['core-builder /usr/local/bin/git-lfs', 'core-builder-here /usr/local/bin/git-lfs']);
+  test('copies the core, Caddy, its Caddyfile, the editor and Git LFS from them alone', () => {
+    const copies = (path) => [...new Set([...dockerfile.matchAll(/^COPY --from=(\S+) (\S+) /gm)].filter(([, , named]) => named.endsWith(path)).map(([, from, named]) => `${from} ${named}`))].sort();
+    assert.deepEqual(copies('/caddy'), ['core-web /usr/bin/caddy', 'core-web-here /usr/bin/caddy']);
+    assert.deepEqual(copies('/Caddyfile'), ['core-web /etc/caddy/Caddyfile', 'core-web-here /etc/caddy/Caddyfile']);
+    assert.deepEqual(copies('/srv/admin'), ['core-web /srv/admin', 'core-web-here /srv/admin']);
+    assert.deepEqual(copies('/git-lfs'), ['core-builder /usr/local/bin/git-lfs', 'core-builder-here /usr/local/bin/git-lfs']);
+    // The two stages that put the release's Compose files beside the builder image's core, and those that take it there.
+    assert.deepEqual(copies('/konzilo'), ['core-builder /konzilo', 'core-builder-here /konzilo', 'core-here /konzilo', 'core-target /konzilo']);
+  });
+
+  test('installs and builds nothing of the core\'s', () => {
+    assert.doesNotMatch(dockerfile, /\bnpm (ci|install)\b/);
+    assert.doesNotMatch(dockerfile, /build-editor/);
   });
 
   test('has Git LFS in place before the Debian base is made, on the target and on the build machine', () => {

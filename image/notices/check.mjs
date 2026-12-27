@@ -37,7 +37,7 @@ for (const name of readdirSync('/opt')) {
   const covered = parts.some((part) => part.where.some((where) => where.startsWith('/opt/') && new RegExp(`^${where.replace(/[.+?^$()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(`/opt/${name}`)));
   if (!covered) problems.push(`/opt/${name} is no part the notices name`);
 }
-for (const path of ['/konzilo', '/konzilo-demo', '/site', '/srv/admin', '/site/design/fonts']) {
+for (const path of ['/konzilo', '/konzilo-demo', '/site', '/srv/admin', '/konzilo/src/design/default/typefaces']) {
   if (existsSync(path) && !named(path)) problems.push(`${path} is in no part the notices name`);
 }
 

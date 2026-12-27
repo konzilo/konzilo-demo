@@ -47,13 +47,14 @@
 // in a browser with no session; the Reviewer signed in to the live preview, shown the demo's
 // draft there, its link to the document with its type and size, which the public site, its list, its feed and its
 // search leave out, and the moment of the scheduled coming version on the preview's timeline, refused by the editor, and
-// refused by Forgejo when writing to the source through its API; the memory idle and with the preview and a build running; Ctrl-C, timed; and a start in which a
-// program dies, which the supervisor must name and stop at. The ports 8080-8084 must be free.
+// refused by Forgejo when writing to the source through its API; the site's status address saying `ok`; the memory
+// idle and with the preview and a build running; Ctrl-C, timed; and a start in which a program dies, which the
+// supervisor must name and stop at. The ports 8080-8084 must be free.
 
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, coreProgramsOnly, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, startImage, throughForgejo } from './lib.mjs';
+import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, coreProgramsOnly, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, startImage, statusAddress, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -277,6 +278,10 @@ async function visiting(run, { label, full }) {
       const written = await reviewerWrites(NAME, reviewer, { after: await codeOf(NAME, reviewer) });
       result.reviewerWrite = written.status;
       say(`${label}: Forgejo refused the Reviewer's write to the source through its API, with a fresh code: ${written.status} "${written.message}"`);
+    }
+    if (full) {
+      result.status = await statusAddress();
+      say(`${label}: the site's status address, http://localhost:8081/_konzilo/health, says "${result.status}"`);
     }
     if (errors.length > 0) say(`${label}: the pages reported errors:\n  ${errors.join('\n  ')}`);
     result.pageErrors = errors.length;

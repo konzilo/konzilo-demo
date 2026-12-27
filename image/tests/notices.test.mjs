@@ -1,7 +1,7 @@
 // What the notices read of the image, and the rule that every part under a copyleft license names its source.
 
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -43,6 +43,20 @@ describe('the notices', () => {
       { name: 'c', version: '3.0.0', license: 'MIT OR Apache-2.0', path: 'node_modules/a/node_modules/c', texts: [] },
     ]);
     assert.equal(licenseOf({}), 'UNKNOWN');
+  });
+
+  // The site's code has the core and Astro as links to the core's own tree, which the notices list by itself.
+  test('leave out of a tree a package that is a link to another tree\'s, one that leads nowhere among them', () => {
+    const [core, site] = [join(folder, 'core'), join(folder, 'site')];
+    npmPackage(core, { name: '@konzilo/core', version: '1.0.0', license: 'AGPL-3.0-or-later' });
+    npmPackage(join(core, 'node_modules/astro'), { name: 'astro', version: '7.0.0', license: 'MIT' }, ['LICENSE']);
+    npmPackage(join(site, 'node_modules/own'), { name: 'own', version: '1.0.0', license: 'MIT' });
+    mkdirSync(join(site, 'node_modules/@konzilo'), { recursive: true });
+    symlinkSync(core, join(site, 'node_modules/@konzilo/core'));
+    symlinkSync(join(core, 'node_modules/astro'), join(site, 'node_modules/astro'));
+    symlinkSync('/nowhere/at/all', join(site, 'node_modules/gone'));
+    assert.deepEqual(npmPackagesIn(site).map(({ name }) => name), ['own']);
+    assert.deepEqual(npmPackagesIn(core).map(({ name }) => name), ['astro']);
   });
 
   test('read dpkg\'s installed packages, each with the source it was built from', () => {

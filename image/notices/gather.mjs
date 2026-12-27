@@ -18,17 +18,17 @@
 //
 //   node gather.mjs <inputs> <folder to write>
 //
-// The inputs are what the Dockerfile puts in <inputs>: the core's source (konzilo/), the editor's files with
-// their notices (editor/), the vendors' programs (forgejo, caddy,
+// The inputs are what the Dockerfile puts in <inputs>: the package of the core's release (konzilo/), which holds its
+// license texts, the editor's files with their notices (editor/), the vendors' programs (forgejo, caddy,
 // typesense-server, each the build machine's, which say the same versions as the target's), the licence files of
 // the Go modules Caddy is built from (caddy-modules/, by caddy-modules.mjs), what the notices need of Mailpit
 // (mailpit/, by mailpit.mjs: its version, licence, Go modules and the JavaScript packages its page bundles), and of
 // Git LFS (git-lfs/, by git-lfs.mjs: its version and Go modules), what was done to Typesense
 // (typesense-strip.json), the target's dpkg status, /usr/share/doc and /opt (dpkg-status, doc/, opt/),
-// Node's license (node-LICENSE), the core's and the site's installed packages (core-node-modules/,
-// site-node-modules/), Node's own (node-lib-node-modules/), the site (site/) and its pictures' credits
-// (credits.json). CORE_DESCRIBED in the environment says which core it is, and CORE_WEB and CORE_BUILDER the core's
-// images Caddy and Git LFS are copied from.
+// Node's license (node-LICENSE), the core's packages, Astro and its dependencies among them, and the site's own
+// (core-node-modules/, site-node-modules/), Node's own (node-lib-node-modules/), the site's license (site/LICENSE) and
+// its pictures' credits (credits.json). CORE_VERSION in the environment is the core's release, and CORE_WEB and
+// CORE_BUILDER the core's images all of it is copied from.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -99,9 +99,9 @@ const mailpitPackages = JSON.parse(readFileSync(at('mailpit', 'ui-packages.json'
 const gitLfs = JSON.parse(readFileSync(at('git-lfs', 'git-lfs.json'), 'utf8'));
 const gitLfsModules = JSON.parse(readFileSync(at('git-lfs', 'modules', 'modules.json'), 'utf8'));
 const gitLfsModulesWithout = gitLfsModules.filter((one) => one.texts.length === 0);
-// The core's images Caddy and Git LFS come from, by the digests of the core's release.
-const { CORE_WEB: coreWeb, CORE_BUILDER: coreBuilder } = process.env;
-if (!coreWeb || !coreBuilder) throw new Error('gather: CORE_WEB and CORE_BUILDER name the core\'s images Caddy and Git LFS come from');
+// The core's release, and the images of it that the core, Caddy and Git LFS come from, by their digests.
+const { CORE_VERSION: coreVersion, CORE_WEB: coreWeb, CORE_BUILDER: coreBuilder } = process.env;
+if (!coreVersion || !coreWeb || !coreBuilder) throw new Error('gather: CORE_VERSION is the core\'s release, and CORE_WEB and CORE_BUILDER its images that the image copies the core from');
 
 // Forgejo's own list of the Go modules and JavaScript packages it is built from, with their licenses, which it
 // serves at /assets/licenses.txt.
@@ -147,7 +147,7 @@ const libvips = installed.filter((one) => /^@img\/sharp-libvips-/.test(one.name)
 const libvipsVersions = [...new Set(libvips.map((one) => one.version))];
 if (libvipsVersions.length !== 1) throw new Error(`gather: the image holds libvips at ${libvipsVersions.length} versions: ${libvipsVersions.join(', ')}`);
 const libvipsTag = `v${libvipsVersions[0]}`;
-const libvipsOwn = libvips.map((one) => join(at('site-node-modules'), one.path.replace(/^node_modules\//, ''), 'versions.json')).find(existsSync);
+const libvipsOwn = libvips.map((one) => join(at('core-node-modules'), one.path.replace(/^node_modules\//, ''), 'versions.json')).find(existsSync);
 if (!libvipsOwn) throw new Error('gather: no libvips package holds its versions.json');
 const bundled = JSON.parse(readFileSync(libvipsOwn, 'utf8'));
 const posix = await fetched(`https://raw.githubusercontent.com/lovell/sharp-libvips/${libvipsTag}/build/posix.sh`);
@@ -187,13 +187,20 @@ const debian = debianPackagesIn(readFileSync(at('dpkg-status'), 'utf8')).map((on
 });
 const debianCopyleft = debian.filter((one) => one.licenses.some((name) => /\b(L?GPL|AGPL)/.test(name)));
 
-// --- The site's typefaces and pictures, and the core's own texts.
-const fonts = readdirSync(at('site/design/fonts')).filter((name) => /^LICENSE/i.test(name)).map((name) => copy(at('site/design/fonts', name), 'fonts'));
+// --- The pictures, and the core's own texts, with those of the typefaces of its default design, which the site uses,
+// and of the icons its components draw.
+const TYPEFACES = 'src/design/default/typefaces';
+const ICONS = 'src/design/directives';
+const licensesIn = (folder, part) => {
+  const texts = readdirSync(at('konzilo', folder)).filter((name) => /^LICENSE/i.test(name));
+  if (texts.length === 0) throw new Error(`gather: the core's ${folder} holds no license text`);
+  return texts.map((name) => copy(at('konzilo', folder, name), part));
+};
+const fonts = licensesIn(TYPEFACES, 'typefaces');
+const icons = licensesIn(ICONS, 'icons');
 const credits = JSON.parse(readFileSync(at('credits.json'), 'utf8'));
 const pictureCount = Array.isArray(credits) ? credits.length : Object.values(credits).find(Array.isArray)?.length ?? Object.keys(credits).length;
-const coreManifest = JSON.parse(readFileSync(at('konzilo/package.json'), 'utf8'));
 const coreTexts = ['LICENSE', 'SITE-EXCEPTION.md', 'ACKNOWLEDGEMENTS.md', 'THIRD-PARTY.md', 'TRADEMARKS.md'].filter((name) => existsSync(at('konzilo', name))).map((name) => copy(at('konzilo', name), 'konzilo'));
-const designPackage = npm.site.packages.find((one) => one.name === '@kntnt/konzilo-design');
 const gpl3 = copy(join(COMMON, 'GPL-3'), 'gpl', 'GPL-3.0.txt');
 const lgpl3 = copy(join(COMMON, 'LGPL-3'), 'gpl', 'LGPL-3.0.txt');
 const apache = copy(join(COMMON, 'Apache-2.0'), 'caddy', 'LICENSE');
@@ -202,7 +209,7 @@ const yarn = readdirSync(at('opt')).filter((name) => /^yarn-v/.test(name));
 // entrypoint's, and Yarn's.
 const nodeImagePrograms = readdirSync('/usr/local/bin').map((name) => `/usr/local/bin/${name}`);
 const yarnPrograms = nodeImagePrograms.filter((path) => /\/yarn(pkg)?$/.test(path));
-const coreDescribed = process.env.CORE_DESCRIBED || coreManifest.version;
+const coreSource = `https://github.com/konzilo/konzilo/tree/v${coreVersion}`;
 
 const parts = [
   {
@@ -217,23 +224,33 @@ const parts = [
   },
   {
     name: 'Konzilo',
-    version: coreDescribed,
+    version: coreVersion,
     license: 'AGPL-3.0-or-later, with Konzilo\'s site exception',
     copyleft: true,
-    where: ['/konzilo', '/builder-work/site/node_modules/@kntnt/konzilo', '/preview-work/site/node_modules/@kntnt/konzilo'],
-    source: /\+/.test(coreDescribed) ? `https://github.com/konzilo/konzilo/tree/${coreDescribed.split('.').at(-1)}` : `https://github.com/konzilo/konzilo/tree/v${coreDescribed}`,
+    where: ['/konzilo'],
+    source: coreSource,
     texts: coreTexts,
-    note: 'Until the core does all the image needs, or where it has a fault, the image changes its copy of the core as each file of Konzilo Demo\'s image/stand-ins/ says, each marked in its Dockerfile.',
+    note: `From Konzilo's builder image, ${coreBuilder}, unchanged, with the Compose files of the same release and the Caddyfile of its web server image. It holds Astro and every npm package it runs with, which are in npm-packages.json under "core"; the site's code takes both from there.`,
+  },
+  {
+    name: 'The icons of Konzilo\'s components',
+    version: null,
+    license: 'ISC (Lucide) and MIT (Tabler)',
+    copyleft: false,
+    where: [`/konzilo/${ICONS}/icon-set.js`, 'the site\'s releases in /public'],
+    source: 'https://lucide.dev and https://tabler.io/icons',
+    texts: icons,
+    note: 'Lucide\'s icons, and Tabler\'s for social media and feeds, as Konzilo\'s components draw them on the site\'s pages.',
   },
   {
     name: 'Konzilo\'s editor',
-    version: coreDescribed,
+    version: coreVersion,
     license: 'AGPL-3.0-or-later, with the bundled packages under their own licenses',
     copyleft: true,
     where: ['/srv/admin'],
-    source: `${/\+/.test(coreDescribed) ? `https://github.com/konzilo/konzilo/tree/${coreDescribed.split('.').at(-1)}` : `https://github.com/konzilo/konzilo/tree/v${coreDescribed}`}, whose scripts/build-editor.js builds it`,
+    source: `${coreSource}, whose scripts/build-editor.js builds it`,
     texts: [`/srv/admin/${editorNotices}`],
-    note: `It bundles Sveltia CMS, Milkdown, ProseMirror, CodeMirror and more, whose notices the core writes beside the bundle, in /srv/admin/${editorNotices}.`,
+    note: `From Konzilo's web server image, ${coreWeb}, unchanged. It bundles Sveltia CMS, Milkdown, ProseMirror, CodeMirror and more, whose notices the core writes beside the bundle, in /srv/admin/${editorNotices}.`,
   },
   {
     name: 'Node.js',
@@ -330,24 +347,14 @@ const parts = [
     note: 'The package holds no license text; these are the LGPL and the GPL it is under, and sharp-libvips\' notices of each library it bundles, at the versions versions.json names.',
   },
   {
-    name: 'Konzilo Design',
-    version: designPackage?.version ?? null,
-    license: 'AGPL-3.0-or-later; its icons from Lucide (ISC) and Tabler (MIT)',
-    copyleft: true,
-    where: [`the ${designPackage?.path ?? 'node_modules/@kntnt/konzilo-design'} package in the site's npm tree`],
-    source: designPackage ? `https://github.com/konzilo/konzilo-design/tree/v${designPackage.version}` : 'https://github.com/konzilo/konzilo-design',
-    texts: designPackage ? designPackage.texts.map((text) => `/builder-work/site/${designPackage.path}/${text}`) : [],
-    note: 'Its license texts are in its own folder.',
-  },
-  {
-    name: 'Mona Sans and Mona Sans Mono',
+    name: 'Mona Sans, Mona Sans Mono and STIX Two Math',
     version: null,
     license: 'OFL-1.1',
     copyleft: false,
-    where: ['/site/design/fonts', 'the site\'s releases in /public'],
-    source: 'https://github.com/github/mona-sans',
+    where: [`/konzilo/${TYPEFACES}`, 'the site\'s releases in /public'],
+    source: 'https://github.com/github/mona-sans and https://github.com/stipub/stixfonts',
     texts: fonts,
-    note: 'The site\'s typefaces.',
+    note: 'The typefaces of Konzilo\'s default design, which is the site\'s, the last of them cut to the characters of formulas, as Konzilo ships them.',
   },
   {
     name: 'The pictures',

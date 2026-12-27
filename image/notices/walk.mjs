@@ -2,7 +2,7 @@
 // packages dpkg has installed. gather.mjs reads them when the image is built, and check.mjs reads the same in
 // the image and holds them to what the notices name.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const TEXT = /^(licen[cs]e|copying|notice|copyright|authors|patents)([.-].*)?$/i;
@@ -20,7 +20,8 @@ export function licenseOf(manifest) {
 }
 
 // Every package in the node_modules folders below `root`, nested ones too, each with where it is relative to
-// `root`, sorted by that place.
+// `root`, sorted by that place. A package that is a link is no part of the tree: it leads to another's, as the core and
+// Astro do in the site's code, and is listed there.
 export function npmPackagesIn(root) {
   const found = [];
   const visit = (modules) => {
@@ -28,10 +29,10 @@ export function npmPackagesIn(root) {
     for (const name of readdirSync(modules)) {
       if (name.startsWith('.')) continue;
       const path = join(modules, name);
-      if (!statSync(path).isDirectory()) continue;
+      if (!lstatSync(path).isDirectory()) continue;
       if (name.startsWith('@')) {
         for (const inner of readdirSync(path)) {
-          if (statSync(join(path, inner)).isDirectory()) take(join(path, inner));
+          if (lstatSync(join(path, inner)).isDirectory()) take(join(path, inner));
         }
       } else {
         take(path);

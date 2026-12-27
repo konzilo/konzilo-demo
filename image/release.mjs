@@ -8,11 +8,11 @@
 // by the same key; and only then tagged with its version and `latest`. A release the scan stops leaves nothing in
 // the registry and no tag anywhere.
 //
-// The tools run from their images by the digests the core's versions.env pins at the tag of the release the site
-// pins, read by the core's scripts/versions: cosign signs and checks, syft lists, grype scans, and the stage is
-// Docker's registry. Signatures and attestations are written to the registry beside the image, in no transparency
-// log, so that checking one needs the registry and the public key alone, the core's
-// compose/image-signing-key.pub.
+// The tools run from their images by the digests that the release of Konzilo the site runs pins in its versions.env,
+// read by its scripts/versions: cosign signs and checks, syft lists, grype scans, and the stage is Docker's registry.
+// Konzilo's command, `konzilo`, finds that release, so it must be on the PATH (image/lib/core.mjs). Signatures and
+// attestations are written to the registry beside the image, in no transparency log, so that checking one needs the
+// registry and the public key alone, the core's compose/image-signing-key.pub.
 //
 //   npm run image:release -- --version X.Y.Z --out <folder> --key <cosign.key> [--registry ghcr.io/konzilo]
 //                            [--auth <folder>] [--network <network>] [--site <commit>]
@@ -31,8 +31,9 @@
 //
 // `check` reads the release as anyone does, signed out: with a Docker config of its own and empty, it pulls the
 // image for each platform by its digest, checks the signature of its index and of each platform's image and each
-// platform's attested list against the public key, the core's at the tag the site pins unless `--key` names
-// another, and that the version's tag and `latest` name the image signed.
+// platform's attested list against the public key, and that the version's tag and `latest` name the image signed. The
+// key is the file `--key` names, else the one KONZILO_SIGNING_PUBLIC_KEY names, as for Konzilo's command, else the
+// core's, read from its repository at the tag of the release the site runs.
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -149,16 +150,22 @@ export function contentsOf({ spdx, syft }) {
 
 // --- What runs Docker. ---
 
-// The pins of the core's versions.env at the tag the site pins, and its public key there, read once.
+// The release of Konzilo the site runs, { version, pins }, `pins` those of its versions.env, read once.
 let coreRead;
 function core() {
-  if (coreRead) return coreRead;
-  const scratch = mkdtempSync(join(tmpdir(), 'konzilo-demo-release-core-'));
-  const taken = takeCore({ site: ROOT, into: scratch });
-  const key = join(scratch, 'image-signing-key.pub');
-  copyFileSync(join(taken.folder, 'compose/image-signing-key.pub'), key);
-  coreRead = { pins: pinsOf(taken.folder), key, version: taken.pinned, scratch };
+  if (!coreRead) {
+    const { version, compose } = takeCore({ site: ROOT });
+    coreRead = { version, pins: pinsOf(compose) };
+  }
   return coreRead;
+}
+
+// The core's public key, from its repository at the tag of the release `version`, as a reader of the README fetches it.
+async function coreKey(version) {
+  const address = `https://raw.githubusercontent.com/konzilo/konzilo/v${version}/compose/image-signing-key.pub`;
+  const answer = await fetch(address, { signal: AbortSignal.timeout(60_000) });
+  if (!answer.ok) throw new Error(`the core's public key could not be read: ${address} answered ${answer.status}`);
+  return answer.text();
 }
 
 // The image of the tool `name`, by the digest the core pins.
@@ -387,9 +394,9 @@ async function indexOf(registry, tagged) {
 // context.
 const dockerHost = () => process.env.DOCKER_HOST || run('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { capture: true, what: 'docker context, reading where Docker is' }).trim();
 
-// Checks the release `version` in `registry` as anyone reads it, signed out, against the public key `key`, with
-// `network` how cosign reaches the registry, as the header says.
-export async function check({ registry, version, key = core().key, network, say = (text) => console.log(`image:release: ${text}`) }) {
+// Checks the release `version` in `registry` as anyone reads it, signed out, against the public key in the file `key`,
+// with `network` how cosign reaches the registry, as the header says.
+export async function check({ registry, version, key = process.env.KONZILO_SIGNING_PUBLIC_KEY, network, say = (text) => console.log(`image:release: ${text}`) }) {
   const { digest, platforms } = await indexOf(registry, version);
   const missing = PLATFORMS.filter((platform) => !platforms[platform]);
   if (missing.length > 0) throw new Error(`${registry}/${IMAGE}:${version} holds no image for ${missing.join(', ')}`);
@@ -401,13 +408,18 @@ export async function check({ registry, version, key = core().key, network, say 
   const config = mkdtempSync(join(tmpdir(), 'konzilo-demo-signed-out-'));
   const env = { ...process.env, DOCKER_CONFIG: config, DOCKER_HOST: dockerHost() };
   const pulled = [];
+  let against = key;
   try {
+    if (!key) {
+      against = join(config, 'image-signing-key.pub');
+      writeFileSync(against, await coreKey(core().version));
+    }
     say(`${TAGS(version).join(' and ')} name ${digest}; pulling it for ${PLATFORMS.join(' and ')}, signed out`);
     for (const platform of PLATFORMS) {
       run('docker', ['pull', '--quiet', '--platform', platform, `${repository}@${digest}`], { capture: true, env, what: `docker, pulling ${repository}@${digest} for ${platform} signed out` });
       pulled.push(`${repository}@${digest}`);
     }
-    const options = { network, mounts: [`${resolve(key)}:/cosign.pub:ro`] };
+    const options = { network, mounts: [`${resolve(against)}:/cosign.pub:ro`] };
     const http = onLoopback(registry) ? ['--allow-http-registry'] : [];
     const under = PLATFORMS.map((platform) => `${repository}@${platforms[platform]}`);
     say('checking the signatures of its index and of each platform\'s image');
@@ -423,7 +435,7 @@ export async function check({ registry, version, key = core().key, network, say 
       for (const { digest: one } of statement.subject ?? []) if (one?.sha256) attested.add(`sha256:${one.sha256}`);
     }
     for (const platform of PLATFORMS) if (!attested.has(platforms[platform])) throw new Error(`${IMAGE} ${version}, ${platform}: no list of its contents attested by the key`);
-    say(`${version}: ${digest}, pulled signed out for both platforms, its index's and each platform's signature and each platform's list checked against ${key}`);
+    say(`${version}: ${digest}, pulled signed out for both platforms, its index's and each platform's signature and each platform's list checked against ${key || `Konzilo's key at the tag v${core().version}`}`);
     return { digest, platforms };
   } finally {
     if (pulled.length > 0) spawnSync('docker', ['image', 'rm', `${repository}@${digest}`], { stdio: 'ignore', env });
@@ -466,7 +478,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } catch (error) {
     console.error(`image:release: ${error.message}`);
     process.exitCode = 1;
-  } finally {
-    if (coreRead) rmSync(coreRead.scratch, { recursive: true, force: true });
   }
 }

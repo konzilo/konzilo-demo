@@ -1,133 +1,58 @@
-// Where the image takes Konzilo from, and the check that it is the core the site pins.
+// Where the image takes Konzilo from: the newest release of the major the site's files name, `engines.konzilo` in its
+// package.json, found, fetched and checked against its signatures by Konzilo's own command, as on a developer's
+// computer and on a server. Nothing here knows where a release is published or how it is signed.
 //
-// The image holds the core twice over: the site's dependency, the package the site pins (a tarball in its
-// vendor/), installed from the site's lock; and the core's programs and what builds the editor, from the core's
-// Git source at the tag of that package's version, since the package holds only bin/, src/ and the core's demo
-// content, not compose/, scripts/, versions.env or the lock its own dependencies are installed from. The build
-// stops unless every file of the package is the same file at the tag.
+// Of the release, the image takes:
 //
-// It takes two programs from the core's own images too, as that version's release names them by their digests in
-// its Compose file, konzilo-compose-<version>.tgz, whose signature is checked against the core's key at the tag
-// before the file is read: Caddy from the web server's image and Git LFS from the builder's, which the core builds
-// from their makers' tags (its ADR 0005).
+// - the core and Astro, with their dependencies, the builder's image's /konzilo, and Git LFS beside them;
+// - Caddy, its Caddyfile and the editor's files, from the web server's image;
+// - the Compose files, by which the image arranges the programs, and the pins of Node, Forgejo, Typesense and Mailpit;
+// - the texts of the package that say under what terms Konzilo may be used.
+//
+// The two images are those the release's Compose file names by their digests, and the Compose file is one of the files
+// the command has checked, so that nothing of the core in the image is anything but what that release published.
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
-// The core the site pins, from the tag of its version. To try the image on a core not yet released, make this
-// { from: 'integration', branch: '<branch>', worktree: '<a worktree of it>' }: the image then takes that
-// worktree's committed tip, and says that it is not the core the site pins.
-export const CORE_SOURCE = { from: 'pinned' };
+// The release store, where Konzilo's command keeps the releases it has taken (the core's compose/README.md, Konzilo's
+// command on a computer).
+export const storeOf = (env = process.env) => env.KONZILO_STORE || join(env.XDG_DATA_HOME || join(env.HOME || homedir(), '.local/share'), 'konzilo');
 
-export const CORE_REPOSITORY = 'https://github.com/konzilo/konzilo.git';
-
-// A clone of the core on the building machine, whose tags spare a clone from GitHub; KONZILO_CORE_CLONE names
-// another.
-const LOCAL_CLONE = process.env.KONZILO_CORE_CLONE ?? join(homedir(), 'Projects/konzilo');
-
-const git = (folder, ...args) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8' }).trim();
-
-// What the site's package.json pins the core by: a Git tag (`github:konzilo/konzilo#v0.4.0`), a file such as a
-// packed tarball (`file:vendor/kntnt-konzilo-0.5.0.tgz`), or a version from a registry.
-export function pinOf(packageJson) {
-  const spec = packageJson.dependencies?.['@kntnt/konzilo'];
-  if (!spec) throw new Error('the site\'s package.json does not depend on @kntnt/konzilo');
-  const tag = /^(?:github:|git\+https:\/\/github\.com\/|https:\/\/github\.com\/)(?:[Kk]onzilo|Kntnt)\/konzilo(?:\.git)?#(.+)$/.exec(spec);
-  if (tag) return { kind: 'tag', spec, tag: tag[1] };
-  if (spec.startsWith('file:')) return { kind: 'file', spec, path: spec.slice('file:'.length) };
-  if (/^\d+\.\d+\.\d+/.test(spec)) return { kind: 'version', spec, version: spec };
-  throw new Error(`the site pins the core by ${spec}, which the image cannot take`);
+// The version Konzilo's command runs for the site in the folder `site`, which it has then taken into its store: the
+// newest release of the site's major. `command` is the command's name or path.
+function versionFor(site, { env, command }) {
+  // A checkout is no release: Compose would build its images, and there would be nothing signed to take.
+  if (env.KONZILO_CHECKOUT) throw new Error(`KONZILO_CHECKOUT names ${env.KONZILO_CHECKOUT}, and the image takes Konzilo from a release alone: unset it`);
+  const asked = spawnSync(command, ['--version'], { cwd: site, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  if (asked.error?.code === 'ENOENT') throw new Error('Konzilo\'s command, konzilo, is not on the PATH: install it as https://github.com/konzilo/konzilo says');
+  if (asked.error) throw asked.error;
+  if (asked.status !== 0) throw new Error('konzilo --version, run in the site\'s folder, gave no release, as it says above');
+  const version = asked.stdout.trim();
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`konzilo --version said ${JSON.stringify(version)}, which is no version`);
+  return version;
 }
 
-// The version of a packed core, from its package.json.
-function versionInTarball(tarball) {
-  const text = execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], { encoding: 'utf8' });
-  return JSON.parse(text).version;
-}
-
-// Every file of a packed core that differs from the same file in the core's source at `folder`.
-export function tarballDiffers(tarball, folder) {
-  const unpacked = mkdtempSync(join(tmpdir(), 'konzilo-pack-'));
-  try {
-    execFileSync('tar', ['-xzf', tarball, '-C', unpacked]);
-    const root = join(unpacked, 'package');
-    const files = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
-    return files(root).map((path) => relative(root, path)).filter((path) => {
-      try {
-        return !readFileSync(join(folder, path)).equals(readFileSync(join(root, path)));
-      } catch {
-        return true;
-      }
-    });
-  } finally {
-    execFileSync('rm', ['-rf', unpacked]);
+// The core of the site in the folder `site`: { version, compose, texts, images, note }, `compose` the folder of the
+// release's Compose files, `texts` the folder of its package, `images` the core's images { web, builder } by tag and
+// digest, and `note` what to say of it.
+export function takeCore({ site, env = process.env, command = 'konzilo' }) {
+  const version = versionFor(site, { env, command });
+  const release = join(storeOf(env), 'releases', version);
+  const compose = join(release, 'core');
+  const texts = join(release, 'cli/node_modules/@konzilo/core');
+  for (const [what, file] of [['Compose files', join(compose, 'compose/compose.yaml')], ['package', join(texts, 'package.json')]]) {
+    if (!existsSync(file)) throw new Error(`the release store holds no ${what} of Konzilo ${version} at ${file}, where its command keeps them`);
   }
-}
-
-// The core's source in a new folder under `into`, ready to be the build context `core`, and what it is:
-// { folder, version, commit, described, agrees, note }.
-export function takeCore({ site, into, source = CORE_SOURCE }) {
-  const packageJson = JSON.parse(readFileSync(join(site, 'package.json'), 'utf8'));
-  const pin = pinOf(packageJson);
-  const folder = join(into, 'core');
-  execFileSync('mkdir', ['-p', folder]);
-  // The released version the site pins, whose images the image takes Caddy and Git LFS from, whichever core it takes.
-  const pinned = pin.kind === 'file' ? versionInTarball(resolve(site, pin.path)) : pin.kind === 'version' ? pin.version : pin.tag.replace(/^v/, '');
-
-  if (source.from === 'integration') {
-    const commit = git(source.worktree, 'rev-parse', 'HEAD');
-    const uncommitted = git(source.worktree, 'status', '--porcelain', '--untracked-files=no');
-    execFileSync('sh', ['-c', 'git -C "$1" archive --format=tar "$2" | tar -xf - -C "$3"', 'sh', source.worktree, commit, folder]);
-    const { version } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
-    return {
-      folder,
-      version,
-      pinned,
-      commit,
-      described: `${version}+${source.branch}.${commit.slice(0, 7)}`,
-      agrees: false,
-      note: `the core is the committed tip of ${source.branch}, ${commit.slice(0, 12)} (${version} and later)${uncommitted ? ', and the worktree\'s uncommitted changes are left out' : ''}; the site pins ${pin.spec}. The two agree once the site pins the release, and CORE_SOURCE in image/lib/core.mjs is { from: 'pinned' }.`,
-    };
-  }
-
-  if (source.from !== 'pinned') throw new Error(`CORE_SOURCE.from is ${source.from}, neither integration nor pinned`);
-  const version = pin.kind === 'file' ? versionInTarball(resolve(site, pin.path)) : pin.kind === 'version' ? pin.version : null;
-  const tag = pin.kind === 'tag' ? pin.tag : `v${version}`;
-  let commit;
-  let from;
-  const local = (() => {
-    try {
-      return git(LOCAL_CLONE, 'rev-parse', '--verify', '--quiet', `${tag}^{commit}`);
-    } catch {
-      return null;
-    }
-  })();
-  if (local) {
-    execFileSync('sh', ['-c', 'git -C "$1" archive --format=tar "$2" | tar -xf - -C "$3"', 'sh', LOCAL_CLONE, tag, folder]);
-    commit = local;
-    from = `the clone in ${LOCAL_CLONE}`;
-  } else {
-    execFileSync('git', ['clone', '--quiet', '--depth', '1', '--branch', tag, CORE_REPOSITORY, folder], { stdio: ['ignore', 'ignore', 'inherit'] });
-    commit = git(folder, 'rev-parse', 'HEAD');
-    execFileSync('rm', ['-rf', join(folder, '.git')]);
-    from = CORE_REPOSITORY;
-  }
-  const tagged = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).version;
-  const problems = [];
-  if (version !== null && tagged !== version) problems.push(`the tag ${tag} is version ${tagged}, and the site pins ${version}`);
-  if (pin.kind === 'tag' && `v${tagged}` !== tag) problems.push(`the tag ${tag} holds version ${tagged}`);
-  if (pin.kind === 'file') {
-    const differ = tarballDiffers(resolve(site, pin.path), folder);
-    if (differ.length > 0) problems.push(`${pin.path} differs from the tag ${tag} in ${differ.slice(0, 10).join(', ')}${differ.length > 10 ? ` and ${differ.length - 10} more` : ''}`);
-  }
-  if (problems.length > 0) throw new Error(`the core the site pins and the tag the image would take disagree: ${problems.join('; ')}`);
-  return { folder, version: tagged, pinned, commit, tag, described: tagged, agrees: true, note: `the core is ${tag}, ${commit.slice(0, 12)}, from ${from}, which the site pins by ${pin.spec}${pin.kind === 'file' ? `, every file of which is the same at the tag` : ''}` };
+  const images = coreImagesIn(readFileSync(join(compose, 'compose/compose.yaml'), 'utf8'), version);
+  const { engines } = JSON.parse(readFileSync(join(site, 'package.json'), 'utf8'));
+  return { version, compose, texts, images, note: `Konzilo ${version}, the newest release of ${engines?.konzilo}, which the site names, its files checked against their signatures by Konzilo's command: the core, Astro and Git LFS from ${images.builder}, and Caddy and the editor from ${images.web}` };
 }
 
 // The core's images a release's Compose file `compose` names by tag and digest, of the version `version`: the web
-// server's, which holds Caddy, and the builder's, which holds Git LFS, each named by one digest.
+// server's and the builder's, each named by one digest.
 export function coreImagesIn(compose, version) {
   const found = {};
   for (const role of ['web', 'builder']) {
@@ -136,39 +61,8 @@ export function coreImagesIn(compose, version) {
     const references = [...new Set(named.map(([, name, tag, digest]) => `${name}:${tag}@${digest}`))];
     if (references.length > 1) throw new Error(`the release's Compose file names konzilo-${role} by two digests: ${references.join(', ')}`);
     const [, , tag] = named[0];
-    if (tag !== version) throw new Error(`the release's Compose file names konzilo-${role} at ${tag}, not at the version the site pins, ${version}`);
+    if (tag !== version) throw new Error(`the release's Compose file names konzilo-${role} at ${tag}, not at the release's own version, ${version}`);
     found[role] = references[0];
   }
   return found;
-}
-
-const RELEASES = 'https://github.com/konzilo/konzilo/releases/download';
-
-async function downloaded(url, file) {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const answer = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-      if (!answer.ok) throw new Error(`${answer.status}`);
-      writeFileSync(file, Buffer.from(await answer.arrayBuffer()));
-      return file;
-    } catch (error) {
-      if (attempt === 3) throw new Error(`could not fetch ${url}: ${error.message}`);
-      await new Promise((done) => setTimeout(done, 2000 * attempt));
-    }
-  }
-}
-
-// The core's images of the release `version`, { web, builder, compose }, read from its Compose file, fetched with
-// the bundle of its signature into the folder `into`, once the cosign image `cosign` has checked the signature
-// against the public key in the file `key`, with no network, as the core checks a release's files (verifyFiles in
-// its src/core-signatures.js).
-export async function coreImagesOf({ version, key, cosign, into }) {
-  const name = `konzilo-compose-${version}.tgz`;
-  const file = await downloaded(`${RELEASES}/v${version}/${name}`, join(into, name));
-  await downloaded(`${RELEASES}/v${version}/${name}.sigstore.json`, `${file}.sigstore.json`);
-  const checked = spawnSync('docker', ['run', '--rm', '--network', 'none', '--volume', `${key}:/cosign.pub:ro`, '--volume', `${file}:/check/${name}:ro`, '--volume', `${file}.sigstore.json:/check/${name}.sigstore.json:ro`,
-    cosign, 'verify-blob', '--key', '/cosign.pub', '--insecure-ignore-tlog=true', '--bundle', `/check/${name}.sigstore.json`, `/check/${name}`], { encoding: 'utf8' });
-  if (checked.status !== 0) throw new Error(`${name} is not signed by the core's key: ${(checked.stderr || checked.error?.message || '').trim().split('\n').at(-1)}`);
-  const compose = execFileSync('tar', ['-xzOf', file, 'compose/compose.yaml'], { encoding: 'utf8' });
-  return { ...coreImagesIn(compose, version), compose: name };
 }

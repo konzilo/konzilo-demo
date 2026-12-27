@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createRequire } from 'node:module';
 
-import { FORM_RECIPIENTS, MAIL_PORT, PEOPLE, PORTS, SITE } from '../runtime/programs.mjs';
+import { FORM_RECIPIENTS, MAIL_PORT, PEOPLE, PORTS, SITE, WEB_ASKED_PORT } from '../runtime/programs.mjs';
 
 const require = createRequire(import.meta.url);
 export const playwright = require('playwright-core');
@@ -456,7 +456,7 @@ const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The words a page writes after its link to the document at `address`, its type and size, or null where it links
 // to it without them, or not at all.
 function documentWords(html, address) {
-  const link = new RegExp(`<a [^>]*href="(?:[^"]*)?${escaped(address)}"[^>]*>[\\s\\S]*?</a>(?:<span class="konzilo-link-note"[^>]*>[^<]*</span>)?\\s*<span class="kn-content-file">([^<]+)</span>`).exec(html);
+  const link = new RegExp(`<a [^>]*href="(?:[^"]*)?${escaped(address)}"[^>]*>[\\s\\S]*?</a>(?:<span class="kz-link-note"[^>]*>[^<]*</span>)?\\s*<span class="kz-content-file">([^<]+)</span>`).exec(html);
   return link ? link[1] : null;
 }
 
@@ -545,7 +545,7 @@ export async function publishingSets(name, page) {
     for (const member of members) {
       if (member.status !== 'scheduled') failed(`"${member.title}", a member of a publishing set, is ${member.status}, not scheduled`);
       await page.goto(`${origin('admin')}/#/collections/${member.collection}/entries/${member.id}`);
-      const box = page.locator('.konzilo-published-with');
+      const box = page.locator('.kz-published-with');
       for (const other of members.filter((one) => one !== member)) {
         await box.getByRole('link', { name: other.title, exact: true }).waitFor({ timeout: 60_000 }).catch(() => failed(`the form of "${member.title}" does not name "${other.title}" under Published with`));
       }
@@ -609,7 +609,7 @@ export async function comingVersions(name, page) {
     if (early.length > 0) failed(`the public site's ${post.address} says what ${version.path}, a coming version, alone says: ${early.join(' / ')}`);
     // The post's form lists the version among its coming versions, by its own ID.
     await page.goto(`${origin('admin')}/#/collections/${post.collection}/entries/${post.id}`);
-    const row = page.locator(`.konzilo-coming-versions-list li[data-version="${version.id}"]`).first();
+    const row = page.locator(`.kz-coming-versions-list li[data-version="${version.id}"]`).first();
     await row.waitFor({ timeout: 60_000 }).catch(() => failed(`the form of "${post.title}" does not list its coming version ${version.id} under Coming versions`));
     const listed = (await row.innerText()).replace(/\s+/g, ' ').trim();
     shown.push({ version, listed });
@@ -758,7 +758,7 @@ export async function hostsAndService(name) {
   await pause(1000);
   if (!(quietly('exec', name, 'cat', '/not-found-log/not-found.log') ?? '').includes(missing)) failed(`the web server's log of addresses not found, /not-found-log/not-found.log, does not hold ${missing}`);
   const bodyStyles = await ask({ port: PORTS.admin, path: '/body.css' });
-  if (bodyStyles.status !== 200 || !/^text\/css/.test(bodyStyles.type ?? '') || !bodyStyles.body.includes('.konzilo-site-body')) failed(`/body.css on the admin host answered ${bodyStyles.status} ${bodyStyles.type}, not the body field's styles: ${bodyStyles.body.slice(0, 200)}`);
+  if (bodyStyles.status !== 200 || !/^text\/css/.test(bodyStyles.type ?? '') || !bodyStyles.body.includes('.kz-site-body')) failed(`/body.css on the admin host answered ${bodyStyles.status} ${bodyStyles.type}, not the body field's styles: ${bodyStyles.body.slice(0, 200)}`);
   const titles = await ask({ port: PORTS.admin, path: '/_konzilo/titles' });
   if (titles.status !== 401) failed(`/_konzilo/titles answered one not signed in with ${titles.status}, not 401: ${titles.body.slice(0, 200)}`);
   const users = await ask({ port: PORTS.admin, path: '/_konzilo/users' });
@@ -868,8 +868,9 @@ function onLoopbackAlone(listening, port, what) {
 }
 
 // The local mailbox in the container `name`: its page answers at MAIL_PORT, its SMTP port, 1025, listens on the
-// loopback alone, and nothing in the container listens beyond the loopback but the four hosts' ports and the
-// mailbox's page. Gives the ports that listen beyond the loopback.
+// loopback alone, and nothing in the container listens beyond the loopback but the four hosts' ports, the mailbox's
+// page and the web server's port for the editors' service, which nothing publishes. Gives the ports that listen beyond
+// the loopback.
 export async function mailbox(name) {
   const page = await fetch(`${MAILBOX}/`);
   const html = await page.text();
@@ -877,9 +878,19 @@ export async function mailbox(name) {
   const listening = listeningIn(name);
   onLoopbackAlone(listening, 1025, 'the mailbox\'s SMTP port');
   const beyond = [...new Set(listening.filter((one) => !one.loopback).map((one) => one.port))].sort();
-  const allowed = [...Object.values(PORTS), MAIL_PORT];
+  const allowed = [WEB_ASKED_PORT, ...Object.values(PORTS), MAIL_PORT];
   if (beyond.some((port) => !allowed.includes(port))) failed(`the container listens beyond the loopback on ${beyond.join(', ')}, not only on ${allowed.join(', ')}`);
   return { beyond };
+}
+
+// What the site's status address, /_konzilo/health on the admin host, says to anyone: `ok`, where every program answers
+// where the image has it and the site's builds and schedule are as they should be, else the name of each check that
+// fails. A program that does not answer is told once it has been silent for a minute, so it is asked late in a visit.
+export async function statusAddress() {
+  const answer = await fetch(`${origin('admin')}/_konzilo/health`);
+  const said = (await answer.text()).trim();
+  if (answer.status !== 200 || said !== 'ok') failed(`the status address answered ${answer.status} "${said}", not 200 "ok"`);
+  return said;
 }
 
 // The core's programs in the container `name` that the checks look into, as /proc has them, each run as `node`, as
@@ -1040,7 +1051,7 @@ export async function backupOnPublishing(page, { told }) {
 export async function formMail(context, page) {
   const visitor = await context.newPage();
   await visitor.goto(`${origin('site')}/en/contact/`);
-  const reject = visitor.locator('.konzilo-consent-banner [data-konzilo-consent-action="reject"]');
+  const reject = visitor.locator('.kz-consent-banner [data-konzilo-consent-action="reject"]');
   if (await reject.isVisible().catch(() => false)) await reject.click();
   const form = visitor.locator('#konzilo-form-contact');
   const words = `The demo's mailbox, checked at ${new Date().toISOString()}`;
@@ -1083,13 +1094,13 @@ export async function addColleague(page, name) {
   await page.getByLabel('E-mail address').fill(colleague.email);
   await page.getByLabel('Role', { exact: true }).selectOption('editor');
   await page.getByRole('button', { name: 'Add the colleague' }).click();
-  const told = page.locator('.konzilo-users [role=status], .konzilo-users [role=alert]').filter({ hasNotText: 'Working…' });
+  const told = page.locator('.kz-users [role=status], .kz-users [role=alert]').filter({ hasNotText: 'Working…' });
   await told.first().waitFor({ timeout: 90_000 });
   const said = (await told.allTextContents()).join(' | ');
   const expected = `${colleague.name} is added, and a mail with the link to choose a password is on its way to ${colleague.email}.`;
   if (said !== expected) failed(`the Users page said "${said}", not "${expected}"\n${(quietly('exec', name, 'tail', '-n', '20', '/tmp/konzilo-logs/accounts.log') ?? '')}`);
   await page.locator(`tr[data-login="${colleague.login}"]`).waitFor({ timeout: 30_000 });
-  if (await page.locator(`.konzilo-users a[href^="${MAILBOX}"]`).count() === 0) failed('the Users page has no link to the mailbox, where Forgejo\'s mail lands');
+  if (await page.locator(`.kz-users a[href^="${MAILBOX}"]`).count() === 0) failed('the Users page has no link to the mailbox, where Forgejo\'s mail lands');
   const mail = await mailTo(colleague.email, (whole) => /\/user\/recover_account\?code=/.test(whole.Text ?? ''));
   const link = /http\S+\/user\/recover_account\?code=[^\s>"]+/.exec(mail.Text)?.[0];
   if (!link || new URL(link).origin !== origin('git')) failed(`Forgejo's mail to ${colleague.email} holds no link to choose a password at ${origin('git')}: ${mail.Text.slice(0, 400)}`);

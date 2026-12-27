@@ -1,5 +1,5 @@
 # The build's main context is the site, as the image serves it. The image's own files come in as the named
-# context `image` and the core as `core` (image/build.mjs), so they are left out here, with what is made from
+# context `image` and the core's as `core` (image/build.mjs), so they are left out here, with what is made from
 # the site and what is no part of it.
 
 .git
@@ -13,14 +13,14 @@ Dockerfile
 image
 docs
 
-# Made from the site: the image makes demo-content/ and public/logos/ again, and builds dist/ in Konzilo's
-# builder; content/ is a local copy's.
+# A local copy's settings, passwords, content and builds; the image has its own.
+.env
+local-secrets
+content
 dist
 .astro
-content
-demo-content
-public/logos
 shots
 
-# What was exported from Konzilo Design.
-design/export
+# The pictures demo-content/ is made of. Their credits are named in the image's notices.
+design/images/*
+!design/images/credits.json
