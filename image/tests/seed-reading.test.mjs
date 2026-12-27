@@ -1,5 +1,5 @@
 // The demo content read as the core's seed reads it, which the image's preparation stops on before the seed runs,
-// and `npm run check:seed` reads through the same function.
+// and `konzilo run check:seed` reads through the same function.
 
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

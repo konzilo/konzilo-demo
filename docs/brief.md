@@ -22,11 +22,11 @@ A public container image, and one command that the user pastes into a shell, aft
 
 ## Design
 
-The site uses a design system made with [Konzilo Design](https://github.com/konzilo/konzilo-design). Its defaults are sound, so little should need changing, and its default header and footer content is a sensible starting point.
+The site runs Konzilo's default design, which was made for it, drawn by Konzilo's own components (Konzilo's ADR 0100). Its logo, its logo for dark ground and its icon are content, in its settings.
 
 ## What the work finds on the way
 
-The work will find problems, shortcomings and bugs in Konzilo and Konzilo Design, and possibly better solutions.
+The work will find problems, shortcomings and bugs in Konzilo, and possibly better solutions.
 
 - Problems, shortcomings and bugs are fixed, tested, committed and pushed.
 - A possibly better solution to something that already works well is not built now. It gets a pull request with a feature request ticket.
@@ -43,7 +43,7 @@ The work will find problems, shortcomings and bugs in Konzilo and Konzilo Design
 - **Other pictures** are searched for with the keys to the picture services. Where no free photograph shows what a page wants, the picture is generated in the same way, and its credit says so. Show picture changes afterwards, on a contact sheet.
 - **Signing in to the editor** is exactly as Konzilo has it, second factor and all. The demo has three people, one in each role: Admin, Editor and Reviewer. Buttons on the sign-in pages may fill in a chosen person's details with a script, and do nothing more; the visitor signs in with the form itself.
 - **The command** publishes five fixed ports, one for each of Konzilo's four origins and one for the local mailbox's page, where every mail the demo sends lands (`konzilo/konzilo-demo#14`), to the user's own computer alone: `docker run --rm -p 127.0.0.1:8080-8084:8080-8084 ghcr.io/konzilo/konzilo-demo`. Every copy of the image holds the same passwords, and the sign-in pages show them, so the demo is not opened to the network the computer is on.
-- **Releases** of Konzilo and Konzilo Design may be made when the demo needs them and their own gates pass.
+- **Releases** of Konzilo may be made when the demo needs them and its own gate passes.
 - **A possibly better solution** gets an issue as its feature request, and a pull request with code only where the change is small.
 - **Statistics and video:** one article embeds a video, so that the consent placeholder shows. The site counts no visits, and its policies say nothing of Matomo.
 - **The repository** is public, under the AGPL as Konzilo is.
@@ -53,10 +53,10 @@ The work will find problems, shortcomings and bugs in Konzilo and Konzilo Design
 - **The dates:** the scheduled article is dated 1 December 2027 and the vacancies close after 12 November 2027, so that the demo shows a scheduled post and open vacancies for a year, and starts without building.
 - **Picture credits** stay in the repository. The site gets no page of them.
 - **The source of the image's GPL and LGPL parts** is pointed to where their makers publish it. No copy is kept beside a release.
-- **Konzilo's site template** stays plain. Konzilo Design may later gain its own way to turn a new site into a designed one.
+- **The site's files hold none of Konzilo:** no core, no Astro, no design and no typeface, only the major they are made for (`konzilo/konzilo-demo#20`). What is its own is its content, its post types and its templates.
 - **Consent records and reports of breaches of the security policy** (Konzilo's ADR 0044) are built after the demo, as a spec of their own.
 - **A section's head** always stands at the start edge, never centred. **An opening without a picture** keeps its height, two thirds of the window's.
-- **The demo shows Konzilo and Konzilo Design where they are.** When a release gives what a page wanted, the page takes it up, also where the design drew something else. A table fills its column, as Konzilo Design means it to, and the case studies are filtered by solution. Home's comparison stays a table, and the industries' customer quotation stands beside the teaser where the cards fit. Manufacturing keeps the quotation in its own band because two teasers are too narrow beside it.
+- **The demo shows Konzilo where it is.** When a release gives what a page wanted, the page takes it up, also where the design drew something else. A table fills its column, as Konzilo means it to, and the case studies are filtered by solution. Home's comparison stays a table, and the industries' customer quotation stands beside the teaser where the cards fit. Manufacturing keeps the quotation in its own band because two teasers are too narrow beside it.
 - **The built site** is the reference for the design.
 - **The canvas and the design system in Claude** are left as they are. They are no part of the project.
 - **Zlib and WTFPL** are allowed among Konzilo's licenses: `pako` and `truncate-utf8-bytes`, within the editor's own bundle.

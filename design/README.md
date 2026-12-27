@@ -1,17 +1,16 @@
 # The design
 
-What the demo site shows, who the fictional company is, and which pages are designed. Everything made in the design phase follows this file.
+What the demo site shows, who the fictional company is, and which pages it has. Everything in this folder follows this file. The look itself is Konzilo's default design, which was made for this site; nothing of it is kept here.
 
 ## Folders
 
 | Folder | Holds |
 |---|---|
-| `site.design.json` | The design file, made with Konzilo Design |
-| `logo/` | Ampfield's logos, and the logos of its fictional customers |
-| `fonts/` | The typefaces the design uses, as `konzilo-design fonts` copies them |
-| `export/` | What Konzilo Design exports from the design file: the export for agents (`design-md/` and its ZIP), the presentation's ZIP, and four pictures of the design in `preview/`. `design-md`, `design-presentation` and `fonts` run only from Konzilo Design's repository (`~/Projects/konzilo-design/bin/`), not from the package |
+| `logo/` | Ampfield's logo, its logo for dark ground and its mark, which the settings choose as the site's logos and icon, and the logos of its fictional customers |
 | `content/` | The text of every page, in Konzilo's Markdown |
 | `images/` | The pictures, with `credits.json` |
+| `documents/` | The document library's document, with the source it is printed from |
+| `demo-content.json` | What `demo-content/` was made from and is, a digest of each, written by `scripts/demo-content.mjs` |
 
 ## The company
 
@@ -61,9 +60,9 @@ Four have a case study: Norrvik Logistics, Brantevik Foods, Lindhagen Furniture 
 
 ## The brand
 
-- **Colours:** a deep green as the primary colour, and a warm amber as the secondary. The design file holds the exact values.
-- **Type:** Konzilo Design's own choice for a new design, Mona Sans with Mona Sans Mono.
-- **Everything else:** Konzilo Design's defaults, unless a default plainly fails this site, with these exceptions: the header without its link menu, at the window's edge, sliding away and translucent; the footer at the window's edge, revealed by the page, which casts its shadow on it, and the text of its right column set at the column's end; the rule across the tabs above them; shadows; corners of 3 px; and the first heading and the display style light and a little narrow, as display type.
+- **Colours:** a deep green as the primary colour, and a warm amber as the secondary.
+- **Type:** Mona Sans with Mona Sans Mono.
+- **What the default design does,** made for this site and now every site's until it has another: the header without its link menu, at the window's edge, sliding away and translucent; the footer at the window's edge, revealed by the page, which casts its shadow on it, and the text of its right column set at the column's end; the rule across the tabs above them; shadows; corners of 3 px; and the first heading and the display style light and a little narrow, as display type.
 - **Voice:** plain and concrete, written by engineers for people who run buildings and budgets. British English. Figures over adjectives. No hype.
 
 ## The site
@@ -126,7 +125,7 @@ Customers is no section of its own: each industry page lists the case studies of
 
 ### The footer
 
-Konzilo Design's own arrangement and sample content, with Ampfield's words: the brand, the social links, one sentence about the company, the top level of the menu, the publisher's details, the legal pages, and the consent links. The publisher's details are written as Konzilo Design's `wire` writes them, from the publisher of the core's settings: the name, the organisation number, the postal address, the e-mail address, the VAT number and the trade register. Beside them stand three lines: "Registered office: Gothenburg", "Ampfield Energy is a fictional company." and "This site demonstrates Konzilo.", the word Konzilo a link to Konzilo's site, `https://www.konzilo.com/`. On a wide screen they end at the column's end, flush with the consent links under them.
+Konzilo's own arrangement, with Ampfield's words: the brand, the social links, one sentence about the company, the top level of the menu, the publisher's details, the legal pages, and the consent links. The publisher's details are written as Konzilo writes them, from the publisher of its settings: the name, the organisation number, the postal address, the e-mail address, the VAT number and the trade register. Beside them stand three lines: "Registered office: Gothenburg", "Ampfield Energy is a fictional company." and "This site demonstrates Konzilo.", the word Konzilo a link to Konzilo's site, `https://www.konzilo.com/`. On a wide screen they end at the column's end, flush with the consent links under them.
 
 The footer lies still at the window's bottom edge, under the page, which scrolls off it and casts its shadow on it; scrolled to the end, it stands where a footer at the page's end would.
 
@@ -144,7 +143,7 @@ The footer lies still at the window's bottom edge, under the page, which scrolls
 
 ## Rules for every page
 
-1. **Only what can be rendered.** A page uses only what Konzilo Design's components and its contract for Konzilo's directives (`docs/spec/directives.md` in Konzilo Design) can render, placed as an editor could place it. Where a page wants more, it takes the nearest thing that exists, and the wish goes into `gaps.md` in this folder.
+1. **Only what can be rendered.** A page uses only what Konzilo's components (its `content-format.md`, *Konzilo's components*) can render, placed as an editor could place it. Where a page wants more, it takes the nearest thing that exists, and the wish goes into `gaps.md` in this folder.
 2. **No nesting inside items.** Tabs, accordions and cards hold text, lists and pictures, never a form, a post list or another component.
 3. **Real words.** No placeholder text. Invented facts stay within the company described above, and agree across pages.
 4. **Credited pictures.** Each picture is free to use in a public demo, and recorded in `images/credits.json`.

@@ -22,7 +22,7 @@ Not a post: the core builds the search page at `/sv/sok/` itself, and writes its
 
 A row marked as the core's own is the core's Swedish text word for word, so the build need not give it, as the English file marks the core's English it keeps.
 
-The header's search box: the field's label is *Sök på webbplatsen*, and its empty field shows the word *Sök*, as `sv-SE/site.json` gives them under `header.search`.
+The header's search box: the field's label is *Sök på webbplatsen*, which its empty field shows too, as `site.search.label` gives it.
 
 ## An example query
 

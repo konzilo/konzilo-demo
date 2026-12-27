@@ -34,6 +34,25 @@ Press Ctrl+C in the terminal to stop it. Nothing is kept: whatever you changed i
 
 The command downloads the image only the first time, and after that starts the copy you have. Its first line says the version and the day the image was built. To get the newest, run `docker pull ghcr.io/konzilo/konzilo-demo` first.
 
+## Work on the site
+
+The site's own files are its content model, its templates and its content, here in this repository. Konzilo itself, with Astro, the editor and the design, comes from Konzilo's images, at the newest release of the major that `engines.konzilo` in [`package.json`](package.json) names, so you need Konzilo's command, `konzilo`, which its [script for a computer](https://github.com/konzilo/konzilo/blob/main/compose/README.md#konzilos-command-on-a-computer) installs once it has found Docker, Node, npm and Git. In a clone of this repository:
+
+```
+konzilo up         # the whole local copy, with Forgejo and the editor; says its addresses
+konzilo code       # the account's current second-factor code, to sign in to the editor
+konzilo down       # stops it, and keeps what is saved
+npm run dev        # Astro's dev server alone, konzilo dev, reloading as the site's files change
+npm run build      # the static site, in dist/, konzilo build
+konzilo run check  # that the description, the demo content and every page are as they should be
+```
+
+Sign in to the editor as `anna`, with the password in `local-secrets/account-password`, which everyone knows, as they know the demo's others. This copy answers on ports of its own, those in `.env`, so it runs beside the image's.
+
+- `site-description.json` declares the content model: the types industry, case study, vacancy and office beside Konzilo's own, the taxonomies, the menus, the settings and the forms.
+- `src/` holds the templates. They place Konzilo's components, which draw themselves in the site's design, Konzilo's default one. The only component with a look of its own is the offices' cards on *Contact*.
+- `design/` is where the texts, the pictures and the logos are written, and `demo-content/` what `konzilo run demo-content` makes of them, which a local copy starts with. [`design/README.md`](design/README.md) says what the site is about and which pages it has.
+
 ## What it needs
 
 - **A container engine** that runs Linux containers, running. The demo was tried with Docker Desktop on a Mac with Apple silicon, for both architectures, the one for Intel and AMD processors emulated, and with rootless Podman and with nerdctl, each run inside a Linux container on that Mac. It was not tried on Windows, nor with Docker Engine on Linux, OrbStack, Colima or Rancher Desktop.
@@ -68,7 +87,7 @@ cosign verify --key image-signing-key.pub --insecure-ignore-tlog=true ghcr.io/ko
 
 Konzilo's [`compose/README.md`](https://github.com/konzilo/konzilo/blob/main/compose/README.md) says how to read each platform's list of contents the same way, with `cosign verify-attestation`.
 
-The image is built from this repository, by `npm run image:build`, from the [`Dockerfile`](Dockerfile) and [`image/`](image/), and released by `npm run image:release`. [`docs/brief.md`](docs/brief.md) says what the project is for.
+The image is built from this repository, by `npm run image:build`, from the [`Dockerfile`](Dockerfile) and [`image/`](image/), with everything of Konzilo's from the signed images of its newest release of the major, and released by `npm run image:release`. [`docs/brief.md`](docs/brief.md) says what the project is for.
 
 ## License
 
@@ -80,4 +99,4 @@ Konzilo Demo is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 [`LICENSE`](LICENSE) holds the license's text. Its identifier is `AGPL-3.0-or-later`, the same as Konzilo's.
 
-The photographs, typefaces and icons are the work of others and keep their own licences. [`design/images/credits.json`](design/images/credits.json) names each picture's source and licence, and the typefaces' licences are beside them in [`design/fonts/`](design/fonts/).
+The photographs are the work of others and keep their own licences: [`design/images/credits.json`](design/images/credits.json) names each picture's source and licence. The typefaces and icons are Konzilo's, under licences of their own, which the image's notices hold.

@@ -1,6 +1,6 @@
 # Editorial content
 
-The site's articles, case studies and vacancies, and the terms that sort them: what each file holds, the two post types and the taxonomy of the site's own that they need, and the readings of the directives the texts were written by, before Konzilo Design recorded how each is written.
+The site's articles, case studies and vacancies, and the terms that sort them: what each file holds, the two post types and the taxonomy of the site's own that they need, and the readings of the directives the texts were written by, before it was recorded how each is written.
 
 | Folder | Holds |
 |---|---|
@@ -148,10 +148,10 @@ The twelve articles from January to November 2026 add these:
 
 ## Assumptions about directive syntax
 
-When the texts were written, Konzilo Design's `docs/spec/directives.md` recorded what each directive renders, not how it is written. These are the readings used here, together with `content-format.md`'s syntax for directives, and the same as the other copy agent's pages where both use a directive. Since 0.7.0 Konzilo Design records each directive's attributes in `src/directives/components.json`, the core's intake checks every body against them, and the texts pass it.
+When the texts were written, it was recorded what each directive renders, not how it is written. These are the readings used here, together with `content-format.md`'s syntax for directives, and the same as the other copy agent's pages where both use a directive. Konzilo's `content-format.md` now records each directive's attributes, its intake checks every body against them, and the texts pass it.
 
 1. **A fact box** is the container `:::aside{anchor="…"}`, with a blank line after its opening fence and before its closing `:::`. Its `anchor` becomes the box's `id`, which makes it a stop in an article's following menu ("with its `anchor` as `id`"; `section` takes `anchor` the same way). It takes no `surface`, since `surfaceOf('fact-box')` gives its Surface. Three colons are enough because it holds only a leaf directive.
-2. **Inside a fact box** come `::eyebrow[…]`, the leaf with a text body, as the label; then the heading at level 2, `## …`, since the markup shows `h2.kn-fact-box-heading` and headings keep the level they are written at; then paragraphs and a list. The heading is assumed not to count as a crosshead of the article, so the menu shows the box once, by its heading.
+2. **Inside a fact box** come `::eyebrow[…]`, the leaf with a text body, as the label; then the heading at level 2, `## …`, since the markup shows the box's heading as an `h2` and headings keep the level they are written at; then paragraphs and a list. The heading is assumed not to count as a crosshead of the article, so the menu shows the box once, by its heading.
 3. **Actions** are `:::list{type="actions"}` around one Markdown list whose items are each one link, the main action's link in bold, `- **[Apply by e-mail](mailto:…)**`.
 4. **An article's body holds no hero or section.** Its page is laid out from its fields; the body is a lede and sections under level-2 crossheads.
 5. **The body of a case study or a vacancy** is written the same way, a lede and sections, with no hero or section directive. That reads well whether the design gives these types an article's reading column or a page's bands, where blocks outside a section stand in one without a Surface.

@@ -163,7 +163,7 @@ async function prepare() {
   say('the mailbox, Forgejo and the web server answer');
 
   // The demo content as the seed is about to read it: the seed says each mark of a publishing set it reads as none
-  // and goes on, so the preparation stops here, naming each post and mark, as `npm run check:seed` does.
+  // and goes on, so the preparation stops here, naming each post and mark, as `konzilo run check:seed` does.
   await readAsSeeded({ core: '/konzilo', site: SITE_FOLDER, now: new Date() });
   say('the demo content holds no mark of a publishing set the seed reads as none');
   await run('seed', ['node', '/konzilo/compose/seed/seed.js'], environmentOf({}));

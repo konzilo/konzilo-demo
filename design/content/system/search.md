@@ -20,7 +20,7 @@ Not a post: the core builds the search page at `/en/search/` itself, and writes 
 | `site.search.needsJavaScript` | Search needs JavaScript, which your browser does not run. Find your way from the menu, or write to hello@ampfield.example. |
 | `site.search.notInPreview` | Search is not in the preview. (The core's own text.) |
 
-The header's search box: the field's label is *Search the site*, and its empty field shows the word *Search*, as `site.json` gives them under `header.search`.
+The header's search box: the field's label is *Search the site*, which its empty field shows too, as `site.search.label` gives it.
 
 ## An example query
 
