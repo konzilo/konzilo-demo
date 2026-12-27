@@ -3,7 +3,7 @@
 // release in a store as Konzilo's does, and says its version.
 
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -44,9 +44,14 @@ function given({ says = '0.45.1', exit = 0, without = [] } = {}) {
   const release = join(store, 'releases/0.45.1');
   if (!without.includes('compose')) write(join(release, 'core/compose/compose.yaml'), COMPOSE);
   if (!without.includes('package')) write(join(release, 'cli/node_modules/@konzilo/core/package.json'), '{}');
-  const command = join(root, 'konzilo');
-  write(command, `#!/bin/sh\npwd > "${join(root, 'asked')}"\necho "$@" >> "${join(root, 'asked')}"\necho 'konzilo: took Konzilo 0.45.1' >&2\necho '${says}'\nexit ${exit}\n`);
-  chmodSync(command, 0o755);
+  // A script of Node's own, since nothing below /tmp may be run in Konzilo's image, where `konzilo run` runs the tests.
+  const script = join(root, 'konzilo.mjs');
+  write(script, `import { writeFileSync } from 'node:fs';
+writeFileSync(${JSON.stringify(join(root, 'asked'))}, [process.cwd(), ...process.argv.slice(2)].join('\\n'));
+console.log(${JSON.stringify(says)});
+process.exitCode = ${exit};
+`);
+  const command = [process.execPath, script];
   const env = { PATH: process.env.PATH, HOME: join(root, 'home'), KONZILO_STORE: store };
   return { site, store, release, command, env, asked: () => readFileSync(join(root, 'asked'), 'utf8').trim().split('\n') };
 }
@@ -77,7 +82,7 @@ describe('the core', () => {
 
   test('stops, saying why, where the command is not there, gives no release, or says no version', () => {
     const { site, env } = given();
-    assert.throws(() => takeCore({ site, env, command: join(folder, 'no-konzilo') }), /konzilo, is not on the PATH/);
+    assert.throws(() => takeCore({ site, env, command: [join(folder, 'no-konzilo')] }), /konzilo, is not on the PATH/);
     const refused = given({ exit: 1 });
     assert.throws(() => takeCore(refused), /gave no release/);
     const odd = given({ says: 'Konzilo' });

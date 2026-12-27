@@ -22,11 +22,11 @@ import { join } from 'node:path';
 export const storeOf = (env = process.env) => env.KONZILO_STORE || join(env.XDG_DATA_HOME || join(env.HOME || homedir(), '.local/share'), 'konzilo');
 
 // The version Konzilo's command runs for the site in the folder `site`, which it has then taken into its store: the
-// newest release of the site's major. `command` is the command's name or path.
-function versionFor(site, { env, command }) {
+// newest release of the site's major. `command` is the program and what it is given first, as a test's stand-in needs.
+function versionFor(site, { env, command: [program, ...first] }) {
   // A checkout is no release: Compose would build its images, and there would be nothing signed to take.
   if (env.KONZILO_CHECKOUT) throw new Error(`KONZILO_CHECKOUT names ${env.KONZILO_CHECKOUT}, and the image takes Konzilo from a release alone: unset it`);
-  const asked = spawnSync(command, ['--version'], { cwd: site, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  const asked = spawnSync(program, [...first, '--version'], { cwd: site, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
   if (asked.error?.code === 'ENOENT') throw new Error('Konzilo\'s command, konzilo, is not on the PATH: install it as https://github.com/konzilo/konzilo says');
   if (asked.error) throw asked.error;
   if (asked.status !== 0) throw new Error('konzilo --version, run in the site\'s folder, gave no release, as it says above');
@@ -38,7 +38,7 @@ function versionFor(site, { env, command }) {
 // The core of the site in the folder `site`: { version, compose, texts, images, note }, `compose` the folder of the
 // release's Compose files, `texts` the folder of its package, `images` the core's images { web, builder } by tag and
 // digest, and `note` what to say of it.
-export function takeCore({ site, env = process.env, command = 'konzilo' }) {
+export function takeCore({ site, env = process.env, command = ['konzilo'] }) {
   const version = versionFor(site, { env, command });
   const release = join(storeOf(env), 'releases', version);
   const compose = join(release, 'core');
