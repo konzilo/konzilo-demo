@@ -66,8 +66,9 @@ RUN case "$TARGETARCH" in arm64) tool=aarch64-linux-gnu-strip ;; amd64) tool=x86
 		"$tool" "$("$tool" --version | head -1)" "$(date -u +%Y-%m-%d)" "$before" "$(stat -c %s /out/typesense-server)" > /out/typesense-strip.json
 
 # The core as the image runs it, at /konzilo: the builder image's, with the release's Compose files, Forgejo's settings
-# and its first start's script among them, and the web server's Caddyfile, each where the core's source has it. Where the image would need to change the core, the change would go here, in a step of its own that
-# names the fault or the ticket it stands for; today there is none.
+# and its first start's script among them, and the web server's Caddyfile, each where the core's source has it. Where
+# the image would need to change the core, the change would go here, in a step of its own that names the fault or the
+# ticket it stands for; today there is none.
 FROM scratch AS core-here
 COPY --from=core-builder-here /konzilo /konzilo
 COPY --from=core compose /konzilo/compose
