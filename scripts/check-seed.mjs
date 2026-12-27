@@ -11,7 +11,7 @@
 // seeding, and the intake must keep the draft off and the scheduled one waiting for that moment, its post live as
 // demo-content/ holds it.
 //
-//   npm run check:seed
+//   konzilo run check:seed
 //
 // It makes demo-content/ first where anything it is made from has changed (scripts/demo-content.mjs).
 

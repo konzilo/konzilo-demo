@@ -23,12 +23,12 @@ export function digestOf(folder) {
   return hash.digest('hex');
 }
 
-// Puts a copy of `from` in the place of `to`, leaving out the paths `leaveOut` names: the copy is made beside
-// `to` and renamed into place, so that a copy that fails leaves `to` as it was.
-export function replaceWithCopy(from, to, { leaveOut = () => false } = {}) {
+// Puts a copy of `from` in the place of `to`: the copy is made beside `to` and renamed into place, so that a copy that
+// fails leaves `to` as it was.
+export function replaceWithCopy(from, to) {
   const next = `${to}.next`;
   rmSync(next, { recursive: true, force: true });
-  cpSync(from, next, { recursive: true, filter: (path) => path === from || !leaveOut(relative(from, path).split(sep).join('/')) });
+  cpSync(from, next, { recursive: true });
   rmSync(to, { recursive: true, force: true });
   renameSync(next, to);
 }

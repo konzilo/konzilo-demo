@@ -1,13 +1,12 @@
 ---
-// A canvas, the core's blank page, at its address, /go/<slug>/ (site-description.json). The frame gives it neither
-// header nor footer, so its body, as the design's bands through Konzilo Design's PageBody, with the page's context
-// given first, is the whole page.
-import Body from '@kntnt/konzilo/astro/Body.astro';
-import { entryPages } from '@kntnt/konzilo/astro/languages';
-import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';
+// A canvas, Konzilo's blank page, at its address, /go/<slug>/ (site-description.json). The layout gives it neither
+// header nor footer, and it has no title of its own above its body, which is the whole page.
+import Body from '@konzilo/core/astro/Body.astro';
+import { designPage } from '@konzilo/core/astro/design';
+import { entryPages } from '@konzilo/core/astro/languages';
+import PageBody from '@konzilo/core/astro/page-parts/PageBody.astro';
 import { render } from 'astro:content';
 import Site from '../layouts/Site.astro';
-import { givePageContext } from '../lib/design-page.js';
 
 export function getStaticPaths() {
   return entryPages('canvases', 'canvas');
@@ -15,8 +14,8 @@ export function getStaticPaths() {
 
 const { entry, page } = Astro.props;
 const { Content } = await render(entry);
-await givePageContext(Astro, { entry });
+await designPage(Astro, { entry });
 ---
 <Site entry={entry} page={page}>
-  <PageBody><Body post={entry} page={page}><Content /></Body></PageBody>
+  <PageBody title={false}><Body post={entry} page={page}><Content /></Body></PageBody>
 </Site>

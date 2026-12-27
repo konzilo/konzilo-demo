@@ -1,21 +1,17 @@
 ---
-// The search page, which the core's integration puts at each language's address for it, /en/search/ and /sv/sok/,
-// as site-description.json declares them, as Konzilo Design's docs/spec/konzilo.md (The templates, The search page)
-// places it: one section, the package's title band, its head the trail and the page's title as its H1, its body the
-// core's Search, its form, its results and its messages, in a Reading Area. Its words are the core's search texts in
-// the site's words in the page's language, from design/content/system/search.md and its translations
-// (astro.config.mjs).
-import { breadcrumbs } from '@kntnt/konzilo/astro/breadcrumbs';
-import { pageTexts } from '@kntnt/konzilo/astro/languages';
-import Search from '@kntnt/konzilo/astro/Search.astro';
-import ReadingArea from '@kntnt/konzilo-design/components/ReadingArea.astro';
-import TitleBand from '@kntnt/konzilo-design/page-parts/TitleBand.astro';
+// The search page, which Konzilo's integration puts at each language's address for it, /en/search/ and /sv/sok/, as
+// site-description.json declares them: the page's title over Konzilo's Search, its form, its results and its messages,
+// in the site's words from design/content/system/search.md and its translations (src/lib/texts.js).
+import { designPage } from '@konzilo/core/astro/design';
+import { pageTexts } from '@konzilo/core/astro/languages';
+import ReadingArea from '@konzilo/core/astro/components/ReadingArea.astro';
+import TitleBand from '@konzilo/core/astro/page-parts/TitleBand.astro';
+import Search from '@konzilo/core/astro/Search.astro';
 import Site from '../layouts/Site.astro';
-import { givePageContext } from '../lib/design-page.js';
 
 const { title } = pageTexts(Astro.url).search;
-await givePageContext(Astro, { title, trail: await breadcrumbs(null, Astro.url, { title }) });
+await designPage(Astro, { title });
 ---
 <Site title={title}>
-  <TitleBand><ReadingArea side="end"><Search /></ReadingArea></TitleBand>
+  <TitleBand><ReadingArea><Search /></ReadingArea></TitleBand>
 </Site>

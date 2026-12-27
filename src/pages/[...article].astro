@@ -1,20 +1,16 @@
 ---
-// An article at its address, /insights/<slug>/ (site-description.json), as Konzilo Design's docs/spec/konzilo.md (The
-// templates, An article) places it: its opening from its fields, with the meta line the core writes by the format the
-// site settings give articles, each author's portrait in its byline, and its topics as pills linked to their pages in its language; its body with the following menu; and
-// "Read more", the posts the core's relatedPosts() ranks, with a link to the rest whose words and page are the site's
-// settings. The category over the headline and the menu's label and "Read more" are the package's own.
-import Body from '@kntnt/konzilo/astro/Body.astro';
-import { authorsOf, metaLine } from '@kntnt/konzilo/astro/helpers';
-import { entryPages } from '@kntnt/konzilo/astro/languages';
-import { relatedPosts } from '@kntnt/konzilo/astro/post-lists';
-import { siteSettings } from '@kntnt/konzilo/astro/site-settings';
-import ArticleBody from '@kntnt/konzilo-design/page-parts/ArticleBody.astro';
-import ArticleOpening from '@kntnt/konzilo-design/page-parts/ArticleOpening.astro';
-import ReadMore from '@kntnt/konzilo-design/page-parts/ReadMore.astro';
-import { getEntries, render } from 'astro:content';
+// An article at its address, /insights/<slug>/ (site-description.json): its opening, its body with the menu of its
+// headings, and the recommended reading, with a link to the rest whose words and page are the site's settings.
+import Body from '@konzilo/core/astro/Body.astro';
+import { designPage } from '@konzilo/core/astro/design';
+import { entryPages } from '@konzilo/core/astro/languages';
+import ArticleBody from '@konzilo/core/astro/page-parts/ArticleBody.astro';
+import ArticleOpening from '@konzilo/core/astro/page-parts/ArticleOpening.astro';
+import RecommendedReading from '@konzilo/core/astro/page-parts/RecommendedReading.astro';
+import { relatedPosts } from '@konzilo/core/astro/post-lists';
+import { siteSettings } from '@konzilo/core/astro/site-settings';
+import { render } from 'astro:content';
 import Site from '../layouts/Site.astro';
-import { givePageContext, termUrl } from '../lib/design-page.js';
 
 export function getStaticPaths() {
   return entryPages('articles', 'article');
@@ -22,14 +18,12 @@ export function getStaticPaths() {
 
 const { entry, page } = Astro.props;
 const { Content } = await render(entry);
-await givePageContext(Astro, { entry, title: entry.data.headline });
+await designPage(Astro, { entry, title: entry.data.headline });
 const settings = (await siteSettings(Astro.url)) ?? {};
-// Each topic with the address of its page.
-const topics = await Promise.all((await getEntries(entry.data.topics ?? [])).map(async (topic) => ({ name: topic.data.name, url: await termUrl(topic) })));
 const more = settings.articleMoreLabel && settings.articleMorePage ? { label: settings.articleMoreLabel, href: settings.articleMorePage.url } : undefined;
 ---
 <Site entry={entry} page={page}>
-  <ArticleOpening entry={entry} metaLine={await metaLine(entry, Astro.url)} authors={await authorsOf(entry)} topics={topics} />
+  <ArticleOpening entry={entry} />
   <ArticleBody><Body post={entry} page={page}><Content /></Body></ArticleBody>
-  <ReadMore posts={await relatedPosts(entry)} more={more} surface="raised" />
+  <RecommendedReading posts={await relatedPosts(entry)} more={more} surface="raised" />
 </Site>

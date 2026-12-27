@@ -1,0 +1,81 @@
+/* The contact page's offices (src/components/OfficeCards.astro), as cards in the design's own values, its text styles
+   small, label, heading 5 and heading 6 among them, so that another design changes them with the rest. */
+.site-offices {
+  /* Four in a row, or two, or one, never three and one: the terms times 999 are the switches between them. */
+  --site-offices-gap: var(--kz-space-column-gap);
+  display: grid;
+  gap: var(--site-offices-gap);
+  grid-template-columns: repeat(auto-fit, minmax(max(
+    (100% - 3 * var(--site-offices-gap)) * 0.99 / 4,
+    min((100% - var(--site-offices-gap)) * 0.99 / 2, (60rem + 3 * var(--site-offices-gap) - 100%) * 999),
+    min(100%, (30rem + var(--site-offices-gap) - 100%) * 999)
+  ), 1fr));
+}
+
+.site-office {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kz-space-component-gap);
+  min-inline-size: 0;
+  padding-block-start: var(--kz-space-component-gap);
+  border-block-start: 1px solid var(--kz-border);
+}
+
+.site-office > * { margin: 0; }
+
+.site-office > p {
+  color: var(--kz-text-muted);
+  font-family: var(--kz-typeface-main);
+  font-size: var(--kz-type-small-size);
+  font-weight: var(--kz-type-small-weight);
+  line-height: var(--kz-type-small-line-height);
+  letter-spacing: var(--kz-type-small-letter-spacing);
+  font-feature-settings: var(--kz-type-small-features);
+  font-stretch: var(--kz-type-small-stretch);
+  font-variation-settings: var(--kz-type-small-variation);
+}
+
+.site-office > .site-office-eyebrow {
+  margin-block-end: calc(var(--kz-space-component-gap) * -0.75);
+  font-family: var(--kz-typeface-label);
+  font-size: var(--kz-type-label-size);
+  font-weight: var(--kz-type-label-weight);
+  line-height: var(--kz-type-label-line-height);
+  letter-spacing: var(--kz-type-label-letter-spacing);
+  font-feature-settings: var(--kz-type-label-features);
+  font-stretch: var(--kz-type-label-stretch);
+  font-variation-settings: var(--kz-type-label-variation);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+
+.site-office > .site-office-name {
+  font-family: var(--kz-typeface-heading);
+  font-size: var(--kz-type-heading-5-size);
+  font-weight: var(--kz-type-heading-5-weight);
+  line-height: var(--kz-type-heading-5-line-height);
+  letter-spacing: var(--kz-type-heading-5-letter-spacing);
+  font-feature-settings: var(--kz-type-heading-5-features);
+  font-stretch: var(--kz-type-heading-5-stretch);
+  font-variation-settings: var(--kz-type-heading-5-variation);
+  text-wrap: balance;
+}
+
+/* A telephone number alone in its paragraph is the card's key fact. */
+.site-office-number {
+  display: inline-block;
+  max-inline-size: 100%;
+  font-family: var(--kz-typeface-heading);
+  font-size: var(--kz-type-heading-6-size);
+  font-weight: var(--kz-type-heading-6-weight);
+  line-height: var(--kz-type-heading-6-line-height);
+  letter-spacing: var(--kz-type-heading-6-letter-spacing);
+  font-feature-settings: var(--kz-type-heading-6-features);
+  font-stretch: var(--kz-type-heading-6-stretch);
+  font-variation-settings: var(--kz-type-heading-6-variation);
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .site-office { break-inside: avoid; }
+}

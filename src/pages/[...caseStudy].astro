@@ -1,38 +1,34 @@
 ---
 // A case study, the site's own type `case-study`, at its address, /customers/<slug>/ (site-description.json), made like
-// an article as Konzilo Design's docs/spec/konzilo.md (The templates, A type of the site's own) places it and the
-// approved design had it:
+// an article:
 //
-// - its opening from its fields, the customer over the headline: the core's eyebrow, which the type takes and the demo
-//   content fills from `customer` (scripts/demo-content.mjs, EYEBROW_FROM), else `customer` itself;
-// - its key figures under the opening, the type's number fields as Konzilo Design's Key Figures in a section of their
-//   own (src/lib/facts.js);
-// - its body, with the project's other facts beside it in place of the following menu: an Aside Block of a Value List
-//   of the type's other fields (src/lib/facts.js), the industry by the name in breadcrumbs of the industry's page the
-//   case study chooses, linked to that page in the page's language;
-// - "More case studies": those the core's relatedPosts() ranks, filled up to three with the newest, and a link to the
-//   rest;
-// - and the band that closes it, leading on to a site assessment: the insert the setting `caseStudyClosing` chooses,
-//   its body drawn as the design's bands.
+// - its opening from its fields, the customer over the headline: the eyebrow, which the demo content fills from
+//   `customer` (scripts/demo-content.mjs, EYEBROW_FROM), else `customer` itself, and without its topics, which rank it
+//   among the others and list it on the topics' pages;
+// - its key figures under the opening, the type's number fields in a section of their own (src/lib/facts.js);
+// - its body, with the project's other facts beside it in place of the menu: a list of values of the type's other
+//   fields (src/lib/facts.js), the industry by the name in breadcrumbs of the page the case study chooses, linked to it
+//   in the page's language;
+// - "More case studies": those relatedPosts() ranks, filled up to three with the newest, and a link to the rest;
+// - and the band that closes it, leading on to a site assessment: the insert the setting `caseStudyClosing` chooses.
 //
-// The Value List and the section of figures are Konzilo Design's page parts, ValueList and Section, as its
-// docs/spec/konzilo.md places them. Every word the template shows that no post holds, the facts' heading and "More
-// case studies" with its link, is a setting of the site's own, and the closing band an insert a setting chooses.
-import Body from '@kntnt/konzilo/astro/Body.astro';
-import { entryPages } from '@kntnt/konzilo/astro/languages';
-import { listedPosts, relatedPosts, RELATED_POSTS } from '@kntnt/konzilo/astro/post-lists';
-import { siteInsert, siteSettings } from '@kntnt/konzilo/astro/site-settings';
-import AsideBlock from '@kntnt/konzilo-design/components/AsideBlock.astro';
-import KeyFigures from '@kntnt/konzilo-design/components/KeyFigures.astro';
-import ArticleBody from '@kntnt/konzilo-design/page-parts/ArticleBody.astro';
-import ArticleOpening from '@kntnt/konzilo-design/page-parts/ArticleOpening.astro';
-import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';
-import ReadMore from '@kntnt/konzilo-design/page-parts/ReadMore.astro';
-import Section from '@kntnt/konzilo-design/page-parts/Section.astro';
-import ValueList from '@kntnt/konzilo-design/page-parts/ValueList.astro';
+// Every word the template shows that no post holds, the facts' heading and "More case studies" with its link, is a
+// setting of the site's own.
+import Body from '@konzilo/core/astro/Body.astro';
+import { designPage } from '@konzilo/core/astro/design';
+import { entryPages } from '@konzilo/core/astro/languages';
+import { listedPosts, relatedPosts, RELATED_POSTS } from '@konzilo/core/astro/post-lists';
+import { siteInsert, siteSettings } from '@konzilo/core/astro/site-settings';
+import AsideBlock from '@konzilo/core/astro/components/AsideBlock.astro';
+import KeyFigures from '@konzilo/core/astro/components/KeyFigures.astro';
+import ArticleBody from '@konzilo/core/astro/page-parts/ArticleBody.astro';
+import ArticleOpening from '@konzilo/core/astro/page-parts/ArticleOpening.astro';
+import PageBody from '@konzilo/core/astro/page-parts/PageBody.astro';
+import RecommendedReading from '@konzilo/core/astro/page-parts/RecommendedReading.astro';
+import Section from '@konzilo/core/astro/page-parts/Section.astro';
+import ValueList from '@konzilo/core/astro/page-parts/ValueList.astro';
 import { render } from 'astro:content';
 import Site from '../layouts/Site.astro';
-import { givePageContext } from '../lib/design-page.js';
 import { factsOf, figuresOf } from '../lib/facts.js';
 
 export function getStaticPaths() {
@@ -41,7 +37,7 @@ export function getStaticPaths() {
 
 const { entry, page } = Astro.props;
 const { Content } = await render(entry);
-await givePageContext(Astro, { entry, title: entry.data.headline });
+await designPage(Astro, { entry, title: entry.data.headline });
 const settings = (await siteSettings(Astro.url)) ?? {};
 
 const figures = figuresOf(entry, 'case-study', ['solarCapacity', 'storageCapacity', 'chargePoints'], Astro.url);
@@ -56,12 +52,12 @@ const closing = await siteInsert('caseStudyClosing', Astro.url);
 const Closing = closing ? (await render(closing)).Content : null;
 ---
 <Site entry={entry} page={page}>
-  <ArticleOpening entry={entry} eyebrow={entry.data.customer} />
+  <ArticleOpening entry={entry} eyebrow={entry.data.customer} topics={[]} />
   {figures.length > 0 && <Section><KeyFigures figures={figures} /></Section>}
   <ArticleBody>
     <Body post={entry} page={page}><Content /></Body>
     <AsideBlock slot="aside" heading={settings.caseStudyFactsHeading} surface="raised"><ValueList items={facts} /></AsideBlock>
   </ArticleBody>
-  <ReadMore posts={others} heading={settings.caseStudyMoreHeading} more={more} surface="raised" />
+  <RecommendedReading posts={others} heading={settings.caseStudyMoreHeading} more={more} surface="raised" />
   {Closing && <PageBody title={false}><Body post={closing}><Closing /></Body></PageBody>}
 </Site>

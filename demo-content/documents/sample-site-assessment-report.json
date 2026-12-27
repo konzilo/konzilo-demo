@@ -1,0 +1,14 @@
+{
+  "title": {
+    "en_GB": "Site assessment report: a sample",
+    "sv_SE": "Rapport från ett platsbesök: ett exempel"
+  },
+  "type": "pdf",
+  "size": 356188,
+  "pages": 4,
+  "hash": "8a5040d5066512ad56f3d8026000ac8c70d0418b2c11573158995fe4a109b72a",
+  "cover": {
+    "src": "../media/cover-sample-site-assessment-report-d85ce73f93.webp",
+    "alt": ""
+  }
+}

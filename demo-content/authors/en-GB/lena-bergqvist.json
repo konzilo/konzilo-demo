@@ -1,0 +1,13 @@
+{
+  "name": "Lena Bergqvist",
+  "description": "Energy Market Analyst at Ampfield. She follows electricity prices, network tariffs, balancing markets and reporting rules in Sweden, Denmark, the Netherlands and the United Kingdom, and turns them into the figures in Ampfield's offers. She writes about what the market means for a site's sums.",
+  "image": {
+    "src": "../../media/portrait-lena-bergqvist-3430074ab8.webp",
+    "alt": "Lena Bergqvist",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.35
+    }
+  },
+  "translationKey": "4eca6fdc9923e12f"
+}

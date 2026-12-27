@@ -1,8 +1,8 @@
 // A site's demo content read as the core's seed reads it (compose/seed/seed.js in the core): its folder by the core's
-// demoContentOf(), the site description without the components the core takes, and the source files by the core's
-// demoSource(), stopping where the seed says it reads a mark of a publishing set as none. `npm run check:seed`
-// reads it so on a local copy, and the image's preparation (image/runtime/prepare.mjs) in the image, before the seed
-// runs, so that the two cannot read it apart. It takes nothing from the site's node_modules/, which the image has not.
+// demoContentOf(), the site description, and the source files by the core's demoSource(), stopping where the seed says
+// it reads a mark of a publishing set as none. `konzilo run check:seed` reads it so in Konzilo's copy of the site, and
+// the image's preparation (image/runtime/prepare.mjs) in the image, before the seed runs, so that the two cannot read
+// it apart. It takes nothing from the site's node_modules/, which the image has not.
 
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,10 +13,10 @@ import { pathToFileURL } from 'node:url';
 // the post and its mark.
 export async function readAsSeeded({ core, site, now }) {
   const module = (path) => import(pathToFileURL(join(core, path)).href);
-  const [{ readSiteDescriptionWithoutTakenComponents }, { demoContentOf }, { demoSource }] = await Promise.all([
+  const [{ readSiteDescription }, { demoContentOf }, { demoSource }] = await Promise.all([
     module('src/site-description.js'), module('src/demo-content.js'), module('src/demo-source.js'),
   ]);
-  const description = readSiteDescriptionWithoutTakenComponents(join(site, 'site-description.json'));
+  const description = readSiteDescription(join(site, 'site-description.json'));
   const demo = demoContentOf(site);
   const said = [];
   const files = demoSource(description, demo, { now, warn: (line) => said.push(line) });

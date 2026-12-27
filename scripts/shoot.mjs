@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Screenshots of the built site, each page under a name of its own, at a phone's width and a wide window's and in the
-// frame's states below, in light mode, the site's one mode, so that a page can be put beside a shot of it taken
-// earlier, such as before a change. It serves dist/ over HTTP itself, as the site's pages name their files by
-// addresses from the root, and builds nothing: run `npm run build` first.
+// frame's states below, in light mode, so that a page can be put beside a shot of it taken earlier, such as before a
+// change. It serves dist/ over HTTP itself, as the site's pages name their files by addresses from the root, and builds
+// nothing: run `npm run build` first. It runs on the computer, `npm install` first, since it needs a browser, which
+// Konzilo's image has not, and it takes nothing from Konzilo, which the computer's Node cannot reach.
 //
 //   npm run shoot -- <page> [<page> …]       shots/<page>-1440.png and shots/<page>-390.png, the whole page
 //   npm run shoot -- --all                   every page built
@@ -19,39 +20,36 @@
 //                       a change, the earlier on the left, in compare/ of the folder written to, with the parts of a
 //                       tall pair, about 2,000 px each, beside it
 //   --firefox [path]    in the installed Firefox, not Playwright's Chromium, driven by puppeteer-core over WebDriver
-//                       BiDi as Konzilo Design's docs/spec/header.md says, into shots/firefox/; with no path, the
-//                       FIREFOX environment variable, else /Applications/Firefox.app/Contents/MacOS/firefox. Motion
-//                       is not reduced there, as in the browser a visitor uses
+//                       BiDi, into shots/firefox/; with no path, the FIREFOX environment variable, else
+//                       /Applications/Firefox.app/Contents/MacOS/firefox. Motion is not reduced there, as in the
+//                       browser a visitor uses
 //   --dist <folder>, --out <folder>   read and write elsewhere
+//   --search <origin>   the running site whose search answers the search page, http://localhost:8080 for the image's, by
+//                       default the local copy's that `konzilo up` starts, at KONZILO_PORT_SITE in .env
 //
 // A page's name is its address with the slashes as hyphens: / is `home`, /solutions/rooftop-solar/ is
-// `solutions-rooftop-solar`; `not-found` is the 404 page, and `sv-not-found` a language's, below its prefix. An address, such as /insights/page/2/ or /search/?q=battery,
-// may be given in a name's place; the shot takes the address's name without its query. Each shot prints what the
-// frame was doing, read from computed style: whether the header's bar is in the window and casts its shadow, whether
-// the page casts its shadow on the footer, and whether the footer fits to be revealed.
+// `solutions-rooftop-solar`; `not-found` is the 404 page, and `sv-not-found` a language's, below its prefix. An address,
+// such as /insights/page/2/ or /search/?q=battery, may be given in a name's place; the shot takes the address's name
+// without its query. Each shot prints what the frame was doing, read from computed style: whether the header's bar is
+// in the window and casts its shadow, whether the page casts its shadow on the footer, and whether the footer fits to
+// be revealed.
 //
-// The search page's results come from the core's search service, which runs in the image and not here. The shots'
-// server answers its route, /_konzilo/search, in its stead, from the core's own search documents of content/
-// (searchDocuments() of @kntnt/konzilo/search): a document whose title, terms, excerpt or body holds a word that starts
-// with the query's, ranked by the weights the core gives Typesense (searchParameters()), then how often its body holds
-// it, ten a page, with the body's words round the first match as the snippet. It stands in for Typesense's ranking,
-// so a shot of results shows how the page looks, not what the search finds.
+// The search page's results come from Typesense, which a built site alone has not got: the shots' server hands the
+// page's questions on to a site that runs (--search), and where none does the page says that search is not answering.
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
-import { searchDocuments, searchParameters } from '@kntnt/konzilo/search';
-import sharp from 'sharp';
+import { parseArgs, parseEnv } from 'node:util';
 import { filesIn } from './lib/files.mjs';
-import { coreModule, ROOT } from './lib/intake.mjs';
+import { ROOT } from './lib/intake.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     all: { type: 'boolean' }, state: { type: 'string', default: 'closed' }, widths: { type: 'string', default: '1440,390' },
     banner: { type: 'boolean' }, compare: { type: 'string' }, firefox: { type: 'boolean' },
-    dist: { type: 'string' }, out: { type: 'string' },
+    dist: { type: 'string' }, out: { type: 'string' }, search: { type: 'string' },
   },
 });
 const STATES = ['closed', 'menu', 'search', 'scrolled', 'down', 'end', 'ending'];
@@ -93,63 +91,14 @@ const shots = wanted.map((given) => {
 // dist/ over HTTP: an address that ends in / is its folder's index.html, a file is itself, and any other address the
 // 404 page with its status, its language's below a language's prefix, as the web server answers.
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.rss': 'application/rss+xml', '.webmanifest': 'application/manifest+json' };
-// The search service's answer, in its stead (above): Typesense's shape, as the core's search-client.js reads it.
-let documents = null;
-async function searchAnswer(params) {
-  if (documents === null) {
-    const { readSiteDescription } = await coreModule('src/site-description.js');
-    documents = searchDocuments({ site: readSiteDescription(join(ROOT, 'site-description.json')), content: resolve(ROOT, process.env.KONZILO_CONTENT ?? 'content') }).documents;
-  }
-  const { query_by: by, query_by_weights: weights, per_page: perPage } = searchParameters(JSON.parse(readFileSync(join(ROOT, 'site-description.json'), 'utf8')));
-  const fields = by.split(',').map((field, at) => ({ field, weight: Number(weights.split(',')[at]) }));
-  // The words, `*` for every post where terms alone are chosen; the type; and the terms by taxonomy, as the core's
-  // search-client.js sends them, `slugs_topics:=[`solar`,`storage`]`, the terms of one taxonomy by or.
-  const asked = (params.get('q') ?? '').trim().toLowerCase();
-  const word = asked === '*' ? '' : asked;
-  const filter = params.get('filter_by') ?? '';
-  const type = /type:=([\w-]+)/.exec(filter)?.[1];
-  // On a site in several languages a language's search page asks for its own documents alone, `language:=sv_SE`,
-  // whose texts are each in a field of their language's, `body_sv`.
-  const language = /language:=(\w+)/.exec(filter)?.[1];
-  const own = (document, field) => document[field] ?? (language ? document[`${field}_${language.split('_')[0]}`] : undefined);
-  const terms = [...filter.matchAll(/slugs_(\w+):=\[([^\]]*)\]/g)].map(([, taxonomy, slugs]) => [taxonomy, slugs.split(',').map((slug) => slug.replace(/`/g, '').trim())]);
-  const page = Math.max(1, Number(params.get('page')) || 1);
-  const holds = (text) => word !== '' && new RegExp(`(^|[^\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(text);
-  const textOf = (value) => (Array.isArray(value) ? value.join(' ') : String(value ?? ''));
-  const found = documents
-    .filter((document) => !type || document.type === type)
-    .filter((document) => !language || document.language === language)
-    .filter((document) => terms.every(([taxonomy, slugs]) => (document[`slugs_${taxonomy}`] ?? []).some((slug) => slugs.includes(slug))))
-    .map((document) => {
-      if (word === '') return { document, score: 1000 + (document.date ?? 0) / 1e10 };
-      const score = fields.reduce((sum, { field, weight }) => sum + (holds(textOf(document[field])) ? weight * 1000 : 0), 0);
-      const count = (textOf(own(document, 'body')).toLowerCase().match(new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) ?? []).length;
-      return { document, score: score + count };
-    })
-    .filter(({ score }) => score >= 1000)
-    .sort((a, b) => b.score - a.score || String(own(a.document, 'title')).localeCompare(String(own(b.document, 'title'))));
-  const snippet = (body) => {
-    if (word === '') return undefined;
-    const words = body.split(/\s+/);
-    const at = words.findIndex((one) => one.toLowerCase().replace(/^[^\p{L}\p{N}]+/u, '').startsWith(word));
-    if (at < 0) return undefined;
-    const from = Math.max(0, at - 8);
-    return words.slice(from, at + 9).map((one, index) => (from + index === at ? one.replace(/[\p{L}\p{N}-]+/u, (match) => `<mark>${match}</mark>`) : one)).join(' ');
-  };
-  const hits = found.slice((page - 1) * perPage, page * perPage).map(({ document }) => {
-    const body = own(document, 'body') ?? '';
-    const shown = Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'body' && !key.startsWith('body_')));
-    const marked = snippet(body);
-    return { document: shown, highlights: marked ? [{ field: 'body', snippet: marked }] : [] };
-  });
-  return { found: found.length, hits, request_params: { per_page: perPage } };
-}
+const searched = values.search ?? `http://localhost:${parseEnv(readFileSync(join(ROOT, '.env'), 'utf8')).KONZILO_PORT_SITE}`;
 
 const server = createServer(async (request, response) => {
   const address = new URL(request.url, 'http://localhost');
   if (address.pathname === '/_konzilo/search') {
-    response.writeHead(200, { 'content-type': 'application/json' });
-    response.end(JSON.stringify(await searchAnswer(address.searchParams)));
+    const answer = await fetch(new URL(request.url, searched)).catch(() => null);
+    response.writeHead(answer?.status ?? 502, { 'content-type': 'application/json' });
+    response.end(answer ? Buffer.from(await answer.arrayBuffer()) : '{}');
     return;
   }
   const path = decodeURIComponent(address.pathname);
@@ -197,9 +146,9 @@ async function firefox(executablePath) {
 // What the frame is doing, from computed style. A shadow is cast where one of an element's box-shadows has a colour
 // that shows and a blur: the page's edge always declares two, a hairline and a shadow, transparent while they are off.
 const frameState = () => {
-  const bar = document.querySelector('.kn-header-bar');
-  const main = document.querySelector('.kn-page-main');
-  const footer = document.querySelector('.kn-footer');
+  const bar = document.querySelector('.kz-header-bar');
+  const main = document.querySelector('.kz-page-main');
+  const footer = document.querySelector('.kz-footer');
   const casts = (element) => {
     const value = element ? getComputedStyle(element).boxShadow : 'none';
     if (value === 'none') return false;
@@ -211,8 +160,36 @@ const frameState = () => {
   };
   const shadow = (element) => (casts(element) ? 'shadow' : 'no shadow');
   const header = bar ? `header ${bar.getBoundingClientRect().bottom > 1 ? 'in the window' : 'away'}, ${shadow(bar)}` : 'no header';
-  return `${header}; page ${shadow(main)}; footer ${footer ? `fit ${footer.dataset.knFit ?? 'unset'}` : 'none'}; scrolled ${Math.round(scrollY)} of ${document.documentElement.scrollHeight - innerHeight}`;
+  return `${header}; page ${shadow(main)}; footer ${footer ? `fit ${footer.dataset.konziloFit ?? 'unset'}` : 'none'}; scrolled ${Math.round(scrollY)} of ${document.documentElement.scrollHeight - innerHeight}`;
 };
+
+// A PNG's width and height in pixels, which its header gives.
+const sizeOf = (png) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
+
+// One picture, `width` by `height` pixels on the colour `ground`, drawn in a tab of the browser: each of `pieces`, a
+// `png` with its corner at `left`, `top`, its rows from `from` on; and each of `words`, a `text` at `left`.
+async function drawn(tab, { width, height, ground, pieces, words = [] }) {
+  const url = await tab.evaluate(async (given) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: given.width, height: given.height });
+    const pen = canvas.getContext('2d');
+    if (given.ground) {
+      pen.fillStyle = given.ground;
+      pen.fillRect(0, 0, given.width, given.height);
+    }
+    for (const { png, left, top, from = 0 } of given.pieces) {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const rows = Math.min(image.height - from, given.height - top);
+      pen.drawImage(image, 0, from, image.width, rows, left, top, image.width, rows);
+    }
+    pen.fillStyle = '#333';
+    pen.font = '22px Helvetica, Arial, sans-serif';
+    for (const { text, left } of given.words) pen.fillText(text, left, 30);
+    return canvas.toDataURL('image/png');
+  }, { width, height, ground, words, pieces: pieces.map((piece) => ({ ...piece, png: piece.png.toString('base64') })) });
+  return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+}
 
 // The whole page. Where the footer lies at the window's edge, a full-page capture paints it at the window's bottom,
 // so its last rows, as tall as the footer, are taken from the window scrolled to the end.
@@ -224,16 +201,15 @@ async function wholePage(tab, settle) {
   })));
   const whole = await tab.screenshot(true);
   const footer = await tab.evaluate(() => {
-    const element = document.querySelector('.kn-footer[data-kn-attachment="reveal"][data-kn-fit="true"]');
+    const element = document.querySelector('.kz-footer[data-konzilo-attachment="reveal"][data-konzilo-fit="true"]');
     return element ? Math.ceil(element.getBoundingClientRect().height) : 0;
   });
   if (!footer) return whole;
   await tab.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await pause(settle);
   const atEnd = await tab.screenshot(false);
-  const [{ width, height }, view] = await Promise.all([sharp(whole).metadata(), sharp(atEnd).metadata()]);
-  const end = await sharp(atEnd).extract({ left: 0, top: view.height - footer, width, height: footer }).toBuffer();
-  return sharp(whole).composite([{ input: end, left: 0, top: height - footer }]).png().toBuffer();
+  const { width, height } = sizeOf(whole);
+  return drawn(tab, { width, height, pieces: [{ png: whole, left: 0, top: 0 }, { png: atEnd, left: 0, top: height - footer, from: sizeOf(atEnd).height - footer }] });
 }
 
 // Down by the wheel, as a visitor scrolls, to `target` or as far as the page goes.
@@ -266,7 +242,7 @@ async function shoot(tab, { width, state, settle }) {
     await tab.move(width / 2, 400);
     const target = await tab.evaluate((ending) => {
       const end = document.documentElement.scrollHeight - innerHeight;
-      const footer = document.querySelector('.kn-footer');
+      const footer = document.querySelector('.kz-footer');
       return Math.max(0, ending && footer ? end - Math.round(footer.getBoundingClientRect().height / 2) : end);
     }, state === 'ending');
     await wheelTo(tab, target, settle);
@@ -274,7 +250,7 @@ async function shoot(tab, { width, state, settle }) {
   }
   if (state === 'menu' || state === 'search') {
     const opened = await tab.evaluate((which) => {
-      const dialog = document.querySelector(which === 'menu' ? '.kn-header .kn-megamenu' : '.kn-header .kn-header-search-overlay');
+      const dialog = document.querySelector(which === 'menu' ? '.kz-header .kz-megamenu' : '.kz-header .kz-header-search-overlay');
       dialog?.showModal();
       // Opened by a click, the menu shows no focus ring; the search field always does.
       if (which === 'menu') document.activeElement?.blur();
@@ -290,26 +266,26 @@ async function shoot(tab, { width, state, settle }) {
 
 // A shot beside the earlier one of its name, the earlier on the left, each under its label, and the parts of a tall
 // pair.
-async function compare(name, file) {
+async function compare(tab, name, file) {
   const before = join(earlier, name);
   if (!existsSync(before)) return 'no earlier shot of that name';
-  const [left, right] = [before, file];
-  const [a, b] = await Promise.all([sharp(left).metadata(), sharp(right).metadata()]);
+  const [left, right] = [before, file].map((path) => readFileSync(path));
+  const [a, b] = [left, right].map(sizeOf);
   const gap = 40;
   const top = 44;
   const width = a.width + gap + b.width;
   const height = top + Math.max(a.height, b.height);
-  const label = (text, x) => `<text x="${x}" y="30" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#333">${text}</text>`;
-  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${top}">${label('Before', 0)}${label('After', a.width + gap)}</svg>`);
-  const pair = await sharp({ create: { width, height, channels: 3, background: '#d9d9d9' } })
-    .composite([{ input: svg, left: 0, top: 0 }, { input: left, left: 0, top }, { input: right, left: a.width + gap, top }])
-    .png().toBuffer();
+  const pair = await drawn(tab, {
+    width, height, ground: '#d9d9d9',
+    pieces: [{ png: left, left: 0, top }, { png: right, left: a.width + gap, top }],
+    words: [{ text: 'Before', left: 0 }, { text: 'After', left: a.width + gap }],
+  });
   const target = join(out, 'compare', name);
   mkdirSync(join(out, 'compare'), { recursive: true });
   writeFileSync(target, pair);
   const PART = 2000;
   for (let part = 0, at = 0; height > PART * 1.1 && at < height; part += 1, at += PART) {
-    const piece = await sharp(pair).extract({ left: 0, top: at, width, height: Math.min(PART, height - at) }).png().toBuffer();
+    const piece = await drawn(tab, { width, height: Math.min(PART, height - at), pieces: [{ png: pair, left: 0, top: 0, from: at }] });
     writeFileSync(target.replace(/\.png$/, `.part-${part + 1}.png`), piece);
   }
   return target.replace(ROOT, '');
@@ -328,7 +304,7 @@ try {
       await tab.goto(`${origin}${redirects('index.html') ? /http-equiv="refresh" content="0;url=([^"]+)"/.exec(root)?.[1] ?? '/' : '/'}`);
       // Firefox's tabs share one storage, where the first width's answer is kept already.
       if (!(await tab.evaluate(() => localStorage.getItem('konzilo-consent')))) {
-        await tab.click('.konzilo-consent-banner [data-konzilo-consent-action="reject"]');
+        await tab.click('.kz-consent-banner [data-konzilo-consent-action="reject"]');
         await pause(browser.settle);
       }
       if (!(await tab.evaluate(() => localStorage.getItem('konzilo-consent')))) fail('the consent banner kept no choice');
@@ -338,16 +314,16 @@ try {
       const tab = await browser.open(width);
       await tab.goto(`${origin}${address}`);
       const { picture, said } = await shoot(tab, { width, state: values.state, settle: browser.settle });
-      await tab.close();
       const file = join(out, `${name}-${width}${values.state === 'closed' ? '' : `-${values.state}`}.png`);
-      if (!picture) {
+      if (picture) {
+        writeFileSync(file, picture);
+        const paired = earlier ? `; beside the earlier: ${await compare(tab, file.split('/').at(-1), file)}` : '';
+        console.log(`${file.replace(ROOT, '')}: ${said}${paired}`);
+      } else {
         console.error(`${name} at ${width}: ${said}`);
         failed = true;
-        continue;
       }
-      writeFileSync(file, picture);
-      const paired = earlier ? `; beside the earlier: ${await compare(file.split('/').at(-1), file)}` : '';
-      console.log(`${file.replace(ROOT, '')}: ${said}${paired}`);
+      await tab.close();
     }
   }
 } finally {

@@ -1,4 +1,4 @@
-// A setting's text as HTML, for a part that takes HTML, such as Konzilo Design's SmallPrint: its words escaped, each
+// A setting's text as HTML, for a part that takes HTML, such as a paragraph after the cookie declaration: its words escaped, each
 // link written in it as Markdown, [words](address), drawn as a link, and, with `addresses`, an e-mail address standing
 // alone linked to it, as GFM links one in body text.
 

@@ -1,0 +1,265 @@
+{
+  "title": "Ampfield Energy",
+  "logo": {
+    "src": "../media/logo-31769f5f5a.svg",
+    "alt": "Ampfield Energy"
+  },
+  "logoDark": {
+    "src": "../media/logo-dark-c686a2613e.svg"
+  },
+  "icon": {
+    "src": "../media/site-icon-f83e046da4.svg"
+  },
+  "slogan": "Energi på plats för industrin",
+  "headerActionLabel": "Boka ett platsbesök",
+  "headerActionPage": {
+    "title": "Ta reda på vad din anläggning kan producera, lagra och ladda",
+    "url": "/sv/kampanj/platsbesok/"
+  },
+  "footerText": "Ampfield Energy projekterar, bygger, finansierar och driver solceller, batterilager och laddning på industrianläggningar och kommersiella fastigheter i Sverige, Danmark, Nederländerna och Storbritannien.",
+  "footerNote": "Styrelsens säte: Göteborg\nAmpfield Energy är ett fiktivt företag.\nDen här webbplatsen demonstrerar [Konzilo](https://www.konzilo.com/).",
+  "cookieDeclarationNote": "Din webbläsare kan också spara sådant som webbplatsen inte ber den om, t.ex. sitt cacheminne. Det som en webbplats har sparat kan du ta bort i webbläsarens inställningar; då försvinner också ditt val, och webbplatsen frågar igen. Frågor om den här policyn: privacy@ampfield.example.",
+  "articleMoreLabel": "Fler artiklar",
+  "articleMorePage": {
+    "title": "Det vi lär oss på taken, i depåerna och av elnätet",
+    "url": "/sv/insikter/"
+  },
+  "caseStudyFactsHeading": "Projektet",
+  "caseStudyMoreHeading": "Fler referensprojekt",
+  "caseStudyMoreLabel": "Alla referensprojekt",
+  "caseStudyMorePage": {
+    "title": "Det vi byggde, och vad det förändrade",
+    "url": "/sv/kunder/"
+  },
+  "caseStudyClosing": {
+    "title": "Referensprojekt: det avslutande bandet",
+    "file": "bands/sv-SE/case-study-closing.md"
+  },
+  "vacancyApplyLabel": "Så söker du",
+  "vacancyMenuLabel": "På den här sidan",
+  "vacancyOthersHeading": "Andra lediga tjänster",
+  "vacancyAllLabel": "Alla lediga tjänster",
+  "vacancyAllPage": {
+    "title": "Bygg anläggningar som går i trettio år",
+    "url": "/sv/om-oss/karriar/"
+  },
+  "vacancyAllAnchor": "lediga-tjanster",
+  "termNewsletter": {
+    "title": "Termsida: bandet med nyhetsbrevet",
+    "file": "bands/sv-SE/newsletter.md"
+  },
+  "search": {
+    "separator": "–",
+    "description": "Ampfield Energy projekterar, bygger, finansierar och driver solceller på tak, batterilager och laddning för fordonsflottor på industrianläggningar och kommersiella fastigheter i Sverige, Danmark, Nederländerna och Storbritannien.",
+    "publisher": {
+      "kind": "Organization",
+      "name": "Ampfield Energy AB",
+      "organisationNumber": "559214-3871",
+      "vatNumber": "SE559214387101",
+      "tradeRegister": "Bolagsverkets aktiebolagsregister",
+      "street": "Fältverksgatan 6",
+      "postalCode": "417 64",
+      "locality": "Göteborg",
+      "country": "SE",
+      "email": "hello@ampfield.example",
+      "telephone": "+46 31 390 06 00",
+      "profiles": "https://www.linkedin.com/\nhttps://www.youtube.com/"
+    },
+    "home": {
+      "title": "{{ site.title }}",
+      "description": "{{ site.description }}",
+      "socialTitle": "{{ site.title }}",
+      "socialDescription": "{{ site.description }}"
+    },
+    "types": {
+      "page": {
+        "description": "{{ post.auto_description }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "WebPage"
+      },
+      "canvas": {
+        "description": "{{ post.auto_description }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "WebPage"
+      },
+      "industry": {
+        "description": "{{ post.auto_description }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "WebPage"
+      },
+      "article": {
+        "description": "{{ post.auto_description }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "Article"
+      },
+      "case-study": {
+        "title": "{{ post.title }} {{ sep }} {{ site.title }}",
+        "description": "{{ post.auto_description }}",
+        "socialTitle": "{{ post.title }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "Article"
+      },
+      "job": {
+        "title": "{{ post.title }} {{ sep }} {{ site.title }}",
+        "description": "{{ post.auto_description }}",
+        "socialTitle": "{{ post.title }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "JobPosting"
+      }
+    }
+  },
+  "metaLine": {
+    "types": {
+      "page": {},
+      "industry": {},
+      "article": {
+        "format": "Av {authors} • Publicerad {date} i {category}"
+      },
+      "case-study": {},
+      "job": {}
+    }
+  },
+  "breadcrumbs": {
+    "types": {
+      "page": {
+        "current": true
+      },
+      "canvas": {
+        "current": false
+      },
+      "industry": {
+        "current": false
+      },
+      "article": {
+        "current": false
+      },
+      "case-study": {
+        "current": false
+      },
+      "job": {
+        "current": false
+      }
+    }
+  },
+  "ai": {
+    "home": {
+      "markdown": true,
+      "llms": true,
+      "llmsFull": true
+    },
+    "signals": {
+      "search": "defer",
+      "aiInput": "grant",
+      "aiTrain": "defer"
+    },
+    "types": {
+      "page": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": true
+      },
+      "canvas": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": false
+      },
+      "industry": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": true
+      },
+      "article": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": false
+      },
+      "case-study": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": false
+      },
+      "job": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": false
+      }
+    }
+  },
+  "consent": {
+    "bannerTitle": "Din integritet",
+    "bannerAccept": "Acceptera alla",
+    "bannerReject": "Neka valfria",
+    "bannerCustomise": "Anpassa",
+    "dialogTitle": "Integritetsinställningar",
+    "dialogIntroduction": "Välj vad webbplatsen får ladda och lagra utöver det den behöver för att fungera. Varje kategori visar sina tjänster, vem som tillhandahåller dem, vad de lagrar och hur länge. Ditt val gäller i 12 månader. Du kan när som helst ändra eller återkalla det i sidfoten på varje sida.",
+    "dialogAccept": "Acceptera alla",
+    "dialogReject": "Neka valfria",
+    "dialogSave": "Spara mina val",
+    "dialogClose": "Stäng",
+    "footerChange": "Ändra integritetsinställningar",
+    "footerWithdraw": "Återkalla samtycke",
+    "noticeWithdrawn": "Dina samtycken har återkallats. Sidan laddas om.",
+    "placeholderQuestion": "Vill du låta {service} spela upp det här innehållet?",
+    "placeholderButton": "Tillåt och spela upp",
+    "objectionText": "Vi kan inte se vem du är, vi följer dig inte mellan besök och vi gör ingen profilering. Det enda vi gör är att räkna besöken: hur många de är, vilka sidor som läses och hur länge, från vilket land, med vilket språk och vilken webbläsare, och när på dygnet. Det gör vi med stöd av vårt berättigade intresse av att veta det. Håller du inte med har du rätt att [invända].",
+    "objectionObjected": "Du har invänt mot räkningen, så dina besök räknas inte. [Ångra din invändning]",
+    "objectionTitle": "Räkna inte mina besök",
+    "objectionAppeal": "Vill du verkligen att vi slutar räkna dina besök? Vi ser inte vem du är och följer dig inte mellan besök. Siffrorna hjälper oss att förstå vad som är värdefullt på webbplatsen och vad vi behöver göra bättre.",
+    "objectionConfirm": "Räkna inte mina besök",
+    "objectionCancel": "Avbryt",
+    "necessaryName": "Nödvändiga",
+    "necessaryDescription": "Det webbplatsen behöver för att fungera och för att komma ihåg ditt val. Alltid på.",
+    "functionalName": "Funktionella",
+    "functionalDescription": "Innehåll och funktioner från andra tjänster, till exempel videor och diagram, vars leverantörer inte använder det de får veta för egen annonsering eller profilering.",
+    "statisticsName": "Statistik",
+    "statisticsDescription": "Mätning av hur besökare använder webbplatsen, så att den kan bli bättre.",
+    "statisticsWithoutStorageDescription": "Mätning av hur besökare använder webbplatsen, så att den kan bli bättre. Varje besök räknas från första sidan, utan att något lagras i din webbläsare och utan att din enhets egenskaper läses av. Med ditt samtycke lagrar statistiken också ett ID i din webbläsare, så att en besökare som kommer tillbaka räknas en gång.",
+    "marketingName": "Marknadsföring",
+    "marketingDescription": "Innehåll och funktioner från tjänster vars leverantörer kan använda det de får veta om dig för egen annonsering eller profilering."
+  },
+  "tagManager": {
+    "manager": "None",
+    "provider": {}
+  },
+  "legalPages": {
+    "privacyPolicy": {
+      "title": "Integritetspolicy",
+      "url": "/sv/integritetspolicy/"
+    },
+    "cookiePolicy": {
+      "title": "Cookiepolicy",
+      "url": "/sv/cookiepolicy/"
+    },
+    "accessibilityStatement": {
+      "title": "Tillgänglighetsredogörelse",
+      "url": "/sv/tillganglighet/"
+    }
+  },
+  "forms": {
+    "contact": {
+      "confirmation": "Tack. Vi har fått ditt meddelande och svarar inom en arbetsdag."
+    },
+    "assessment": {
+      "confirmation": "Tack. En ingenjör ringer dig inom två arbetsdagar för att bestämma dag för besöket."
+    },
+    "newsletter": {
+      "confirmation": "Tack. Ditt första nyhetsbrev kommer i början av nästa månad."
+    }
+  },
+  "feeds": {
+    "item": "The summary",
+    "posts": 10
+  },
+  "related": {
+    "freshness": true,
+    "halfLife": 90
+  },
+  "imageUpload": {
+    "longestSide": 3840,
+    "quality": 90
+  },
+  "shareLinks": {
+    "days": 3,
+    "recordDays": 30
+  }
+}

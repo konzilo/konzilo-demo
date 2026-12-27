@@ -1,8 +1,8 @@
 ---
-// The presentation `offices` of a post list (site-description.json): the site's own type `office` as cards, drawn as
-// Konzilo Design draws a :::cards directive (its docs/spec/directives.md, `cards`), so that the contact page's offices
-// look as the cards written by hand there looked. Konzilo Design has no presentation of offices, and gains none until a
-// second site asks for one. Each card holds:
+// The presentation `offices` of a post list (site-description.json): the site's own type `office` as cards, which the
+// contact page lists its offices by. Konzilo's `cards` shows a post by its title, its excerpt and its picture; an office
+// has an address, a telephone number and an e-mail address instead, so the site draws its cards itself, in the design's
+// own values (src/styles/offices.css). Each holds:
 //
 // - its eyebrow, the line over its name, such as "Head office", and its name, the office's title, as an h3, since the
 //   list stands under a section's h2;
@@ -14,46 +14,41 @@
 //   (design/languages.md, Telephone numbers);
 // - its e-mail address, linked, after the label of the field that holds it, "E-mail".
 //
-// The core hands a presentation { posts, options, empty, pager, list }, each post { entry, url }; an office has no
-// page, so no card links to one.
-import { publicSite } from '@kntnt/konzilo/astro';
-import { optionLabel } from '@kntnt/konzilo/astro/helpers';
-import { contactOf } from '@kntnt/konzilo-design/directives';
+// An office has no page, so no card links to one.
+import { publicSite } from '@konzilo/core/astro';
+import { optionLabel } from '@konzilo/core/astro/helpers';
 import description from '../../site-description.json';
-import { labelIn } from '../lib/words.js';
+import { labelIn } from '../lib/labels.js';
 
 const { posts = [], empty, 'data-konzilo-block': block } = Astro.props;
 const { locale } = publicSite(Astro.url);
-const fields = description.types.office.fields;
+const email = labelIn(description.types.office.fields.email.label, locale);
 
-const escapeText = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const escapeAttribute = (text) => escapeText(text).replace(/"/g, '&quot;');
-// A heading's id as the core gives a heading in a body one: its words in lower case, joined by hyphens.
+// A heading's id as Konzilo gives a heading in a body one: its words in lower case, joined by hyphens.
 const idOf = (words) => String(words).toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
 // A number as the page's language writes it: a Swedish one, +46 and then the area code, in Swedish as 0 and the area
 // code, a hyphen after it; any other as it is held, with its country code.
 const numberIn = (number) => (locale === 'sv_SE' && number.startsWith('+46 ') ? `0${number.slice(4)}`.replace(' ', '-') : number);
 
-const paragraph = (html) => `<p class="kn-card-text" data-kn-type="small">${html}</p>`;
-function card({ entry }) {
-  const data = entry.data;
-  const country = optionLabel(entry, 'country', Astro.url);
-  const place = data.country === 'GB' ? `${data.locality} ${data.postalCode}` : `${data.postalCode} ${data.locality}`;
-  const number = numberIn(data.telephone);
-  const note = data.telephoneNote?.trim();
-  const href = `tel:${data.telephone.replace(/[^\d+]/g, '')}`;
-  // A number alone in its paragraph is the card's key fact, as Konzilo Design marks one in a :::cards directive.
-  const contact = note ? null : contactOf(href, number);
-  const call = `<a href="${escapeAttribute(href)}"${contact ? ` data-kn-contact="${contact}"` : ''}>${escapeText(number)}</a>`;
-  return `<article class="kn-card">${
-    data.eyebrow ? `<p class="kn-card-eyebrow" data-kn-type="label">${escapeText(data.eyebrow)}</p>` : ''
-  }<h3 class="kn-card-heading" data-kn-type="heading-5" id="${escapeAttribute(idOf(data.title))}">${escapeText(data.title)}</h3>${
-    paragraph(`${escapeText(data.street)}<br>\n${escapeText(place)}, ${escapeText(country)}`)
-  }${paragraph(note ? `${escapeText(note)}, ${call}` : call)}${
-    paragraph(`${escapeText(labelIn(fields.email.label, locale))} <a href="mailto:${escapeAttribute(data.email)}">${escapeText(data.email)}</a>`)
-  }</article>`;
-}
+const offices = posts.map(({ entry }) => ({
+  ...entry.data,
+  place: entry.data.country === 'GB' ? `${entry.data.locality} ${entry.data.postalCode}` : `${entry.data.postalCode} ${entry.data.locality}`,
+  countryName: optionLabel(entry, 'country', Astro.url),
+  note: entry.data.telephoneNote?.trim(),
+  number: numberIn(entry.data.telephone),
+  call: `tel:${entry.data.telephone.replace(/[^\d+]/g, '')}`,
+}));
 ---
-{posts.length > 0
-  ? <div class="kn-card-grid kn-cards" data-konzilo-block={block} set:html={posts.map(card).join('')} />
-  : empty && <p data-konzilo-block={block}>{empty}</p>}
+{offices.length > 0 ? (
+  <div class="site-offices" data-konzilo-block={block}>
+    {offices.map((office) => (
+      <article class="site-office">
+        {office.eyebrow && <p class="site-office-eyebrow">{office.eyebrow}</p>}
+        <h3 class="site-office-name" id={idOf(office.title)}>{office.title}</h3>
+        <p>{office.street}<br />{office.place}, {office.countryName}</p>
+        <p>{office.note && `${office.note}, `}<a class:list={{ 'site-office-number': !office.note }} href={office.call}>{office.number}</a></p>
+        <p>{email} <a href={`mailto:${office.email}`}>{office.email}</a></p>
+      </article>
+    ))}
+  </div>
+) : empty && <p data-konzilo-block={block}>{empty}</p>}

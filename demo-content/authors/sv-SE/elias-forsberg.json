@@ -1,0 +1,13 @@
+{
+  "name": "Elias Forsberg",
+  "description": "Chef för energitjänster på Ampfield. Han leder driftcentralen i Göteborg och teknikerna som håller 610 anläggningar i produktion dygnet runt, och teamet bakom Ampfield Pilots styrning av dem. Han skriver om att driva anläggningar: produktion, fel, avtal och vad programvaran gör.",
+  "image": {
+    "src": "../../media/portrait-elias-forsberg-290044c547.webp",
+    "alt": "Elias Forsberg",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.35
+    }
+  },
+  "translationKey": "a2ab36edfcc555de"
+}

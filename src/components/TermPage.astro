@@ -1,41 +1,32 @@
 ---
-// A term's page, which the core's integration puts at the address of each taxonomy that declares one
+// A term's page, which Konzilo's integration puts at the address of each taxonomy that declares one
 // (site-description.json): an author at /insights/author/<slug>/, a category at /insights/category/<path>/, a topic at
-// /insights/topic/<slug>/, as Konzilo Design's docs/spec/konzilo.md (The templates, A term's page) places it and the
-// approved design had it:
-//
-// - the term's opening on tint, the package's TermOpening: the trail, the taxonomy's word as its eyebrow, the term's
-//   name as the H1 and its description as the deck;
-// - its posts of every type that takes the taxonomy, newest first, nine a page as the design has them, with the later
-//   pages at <address>page/2/ and on, in the design's `filtered` presentation, which the page calls itself with what
-//   the core's termPages() gives it: the whole list, `list`, which the count and the pills are of, and the term it
-//   settles, `settled`, so that the row of that taxonomy goes and a search keeps to the term: a category's page has the
-//   rows Topic and Search, a topic's Category and Search, and an author's all three (design/feedback.md, point 21);
-// - and the newsletter band Insights ends with, the insert the setting `termNewsletter` chooses, its body drawn as the
-//   design's bands.
-import { termPages } from '@kntnt/konzilo/astro/post-lists';
-import Body from '@kntnt/konzilo/astro/Body.astro';
-import { siteInsert } from '@kntnt/konzilo/astro/site-settings';
-import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';
-import TermOpening from '@kntnt/konzilo-design/page-parts/TermOpening.astro';
-import Filtered from '@kntnt/konzilo-design/presentations/Filtered.astro';
-import Site from '../layouts/Site.astro';
-import { givePageContext } from '../lib/design-page.js';
+// /insights/topic/<slug>/. Under the term's opening stand its posts of every type that takes the taxonomy, newest
+// first, nine a page, in the presentation `filtered`, without the row of the taxonomy the page settles; and last the
+// newsletter's band, the insert the setting `termNewsletter` chooses.
+import Body from '@konzilo/core/astro/Body.astro';
+import { designPage } from '@konzilo/core/astro/design';
+import PageBody from '@konzilo/core/astro/page-parts/PageBody.astro';
+import TermOpening from '@konzilo/core/astro/page-parts/TermOpening.astro';
+import { termPages } from '@konzilo/core/astro/post-lists';
+import Filtered from '@konzilo/core/astro/presentations/Filtered.astro';
+import { siteInsert } from '@konzilo/core/astro/site-settings';
 import { render } from 'astro:content';
+import Site from '../layouts/Site.astro';
 
 export async function getStaticPaths({ routePattern }) {
   return termPages(routePattern, { number: 9 });
 }
 
 const { term, page, posts, pager, empty, list, settled } = Astro.props;
-await givePageContext(Astro, { entry: term, title: term.data.name });
+await designPage(Astro, { entry: term });
 const newsletter = await siteInsert('termNewsletter', Astro.url);
 const Newsletter = newsletter ? (await render(newsletter)).Content : null;
 ---
 <Site entry={term} page={page}>
   <TermOpening term={term} surface="tint" />
   <PageBody title={false}>
-    <Filtered posts={posts} pager={pager} empty={empty} list={list} options={{ filters: 'category topics search' }} settled={settled} />
+    <Filtered posts={posts} pager={pager} empty={empty} list={list} settled={settled} options={{ filters: 'category topics search' }} />
   </PageBody>
   {Newsletter && <PageBody title={false}><Body post={newsletter}><Newsletter /></Body></PageBody>}
 </Site>

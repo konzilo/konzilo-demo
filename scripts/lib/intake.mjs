@@ -12,10 +12,10 @@ export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 // `--now`), so that it writes the same bytes on any day, and it is the date of every post that has none of its own.
 export const DEMO_MOMENT = '2026-11-12T12:00:00Z';
 
-// The core the site pins, as the site has it installed.
-export const CORE = join(ROOT, 'node_modules/@kntnt/konzilo');
+// The core, as Konzilo's image gives it to the copy of the site's code that `konzilo run` runs a script in.
+export const CORE = join(ROOT, 'node_modules/@konzilo/core');
 
-// A module of the core's that its package does not export, by its path in the installed package.
+// A module of the core's that its package does not export, by its path in the package.
 export const coreModule = (path) => import(pathToFileURL(join(CORE, path)).href);
 
 const intakeCommand = () => join(CORE, JSON.parse(readFileSync(join(CORE, 'package.json'), 'utf8')).bin['konzilo-intake']);

@@ -1,0 +1,13 @@
+{
+  "name": "Hannah Whitcombe",
+  "description": "Landschef för Storbritannien. Hon öppnade Ampfields kontor i Leeds 2022 och leder arbetet med handelsområden, depåer och distributionsanläggningar i hela Storbritannien. Hon skriver om den brittiska marknaden, laddning för fordonsflottor och om att leva med den nätanslutning en anläggning har.",
+  "image": {
+    "src": "../../media/portrait-hannah-whitcombe-20039d87f7.webp",
+    "alt": "Hannah Whitcombe",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.35
+    }
+  },
+  "translationKey": "eebaaab31528f566"
+}

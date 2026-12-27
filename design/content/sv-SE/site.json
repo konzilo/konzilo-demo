@@ -23,15 +23,13 @@
     },
     "search": {
       "label": "Sök på webbplatsen",
-      "word": "Sök",
       "links": [
         { "label": "Solceller på tak", "href": "/losningar/solceller-pa-tak/" },
         { "label": "Batterilager", "href": "/losningar/batterilager/" },
         { "label": "Referensprojekt", "href": "/kunder/" },
         { "label": "Kontakt", "href": "/kontakt/" }
       ]
-    },
-    "menuWord": "Meny"
+    }
   },
   "menu": {
     "items": [
@@ -285,27 +283,7 @@
       "newsletter": "bands/newsletter.md"
     }
   },
-  "words": {
-    "design": {
-      "breadcrumb": "Brödsmulor",
-      "contents": "Innehåll",
-      "seeAlso": "Se även",
-      "articleMenu": "I den här artikeln",
-      "readMore": "Läs mer",
-      "search": "Sök",
-      "show": "Visa",
-      "post": "inlägg",
-      "posts": "inlägg",
-      "taxonomies": { "category": "Kategori", "topics": "Ämne", "authors": "Skribent", "solutions": "Lösning" },
-      "count": "Visar {count} av {total} {noun}",
-      "countAll": "Visar {count} {noun}"
-    },
-    "header": {
-      "skip": "Hoppa till innehållet",
-      "linkMenu": "Huvudmeny",
-      "openSearch": "Sök",
-      "closeSearch": "Stäng sökrutan",
-      "language": "Språk"
-    }
+  "texts": {
+    "components": { "authors": "Skribent" }
   }
 }

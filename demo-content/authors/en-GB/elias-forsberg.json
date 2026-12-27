@@ -1,0 +1,13 @@
+{
+  "name": "Elias Forsberg",
+  "description": "Head of Energy Services at Ampfield. He runs the operations centre in Gothenburg and the technicians who keep 610 sites producing around the clock, and the team behind Ampfield Pilot's control of them. He writes about running systems: yields, faults, contracts and what the software does.",
+  "image": {
+    "src": "../../media/portrait-elias-forsberg-290044c547.webp",
+    "alt": "Elias Forsberg",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.35
+    }
+  },
+  "translationKey": "a2ab36edfcc555de"
+}

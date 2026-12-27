@@ -18,33 +18,32 @@
 // title, in the folder beside the post's collection in demo-content/, as the core's demo content holds one (its
 // site-template/README.md); Compose's seed makes it a coming version, and a build leaves the folder out.
 //
-//   node scripts/demo-content.mjs            make demo-content/ again, and remove content/ if it was a copy
-//   node scripts/demo-content.mjs --force    the same, even where nothing it is made from has changed
-//   node scripts/demo-content.mjs --credits  print each master in demo-content/ with its picture's credit, as JSON
+//   konzilo run demo-content              make demo-content/ again
+//   konzilo run demo-content --force      the same, even where nothing it is made from has changed
+//   konzilo run demo-content --check      make it, write nothing, and fail where a change in design/ is not in it
+//   konzilo run demo-content --credits    print each master in demo-content/ with its picture's credit, as JSON
 //
-// The same design always gives the same bytes: the intake runs at a fixed moment, DEMO_MOMENT in
-// scripts/lib/intake.mjs, and for a scheduled post's file at a fixed moment after its date. So where nothing it is
-// made from has changed since it last made demo-content/, and demo-content/ is as it made it, the script leaves both
-// as they are: what it is made from is design/content/, design/images/, design/logo/, the design file,
-// site-description.json, these scripts, package-lock.json, which pins the core and Konzilo Design by their tarballs
-// in vendor/, and the core's own code as installed (INPUTS).
+// demo-content/ is in Git, as a site keeps its own demo content, so that `konzilo up` and `npm run dev` start on it in
+// a clean clone; whoever changes design/ makes it again, in the same commit.
 //
-// content/, the folder the site is built from ($KONZILO_CONTENT, else content/), is a copy of demo-content/
-// that `konzilo-demo-content` makes where there is none. Where content/ is that copy, this script removes it, so
-// that the next step copies the new demo content. Where it is anything else, such as the content repository
-// Compose's builder builds from, the site is built from content of its own: the script says so and changes
-// nothing, since demo content has no use there.
+// The same design always gives the same bytes from one release of Konzilo: the intake runs at a fixed moment,
+// DEMO_MOMENT in scripts/lib/intake.mjs, and for a scheduled post's file at a fixed moment after its date. What
+// demo-content/ was made from is design/content/, design/documents/, design/images/, design/logo/,
+// site-description.json and these scripts (INPUTS); design/demo-content.json holds one digest of them and one of what
+// was made. So where none of them has changed since, and demo-content/ is as it was made, the script leaves it as it
+// is. A later release of the major may write a content file otherwise, and what an earlier one wrote is as good.
 
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { creditsOfMasters } from './lib/credits.mjs';
 import { digestOf, filesIn, replaceWithCopy } from './lib/files.mjs';
 import { asDraft, coreModule, countsOf, DEMO_MOMENT, isDraftFile, ROOT, runIntake, shortfalls } from './lib/intake.mjs';
 import { searchTexts } from '../src/lib/search-texts.js';
 
-// What the core cannot hold, and so is left out of the demo content, each with what it waits for. To put one back, delete its entry and the code that names it (`LEFT_OUT.<name>`).
+// What the core cannot hold, and so is left out of the demo content, each with what it waits for. To put one back,
+// delete its entry and the code that names it (`LEFT_OUT.<name>`).
 export const LEFT_OUT = {
   modified: {
     what: 'A post\'s own day of last change, `modified` in design/content/; each post\'s is its date.',
@@ -57,18 +56,18 @@ export const LEFT_OUT = {
 //    read by astro.config.mjs), which the core's search box and the header's both take; this script holds the two to
 //    the same words.
 //  - `footer.upper.a1`, `footer.upper.b2`, `footer.lower.a1` and `footer.lower.b2` describe cells the frame fills
-//    from the design, the main menu, the publisher above and the core's consent controls.
+//    from the settings, the main menu, the publisher above and the core's consent controls.
 const FRAME_ONLY = ['header.search.label', 'footer.upper.a1', 'footer.upper.b2', 'footer.lower.a1', 'footer.lower.b2'];
-// What a language's site.json holds for the templates alone, which read it themselves (src/lib/words.js): `words`,
-// Konzilo Design's words in that language.
-const TEMPLATES_ONLY = ['words'];
+// What a language's site.json holds for astro.config.mjs alone (src/lib/texts.js): `texts`, the site's own words in
+// place of Konzilo's in that language.
+const TEMPLATES_ONLY = ['texts'];
 
 // The legal pages the core's settings choose, by their addresses in the main language; the footer's legal links must
 // be these, in each language at its own address.
 const LEGAL_PAGES = { privacyPolicy: '/privacy-policy/', cookiePolicy: '/cookie-policy/', accessibilityStatement: '/accessibility/' };
 
-// The site's identity in its settings: the logo and the site icon, files in design/logo/.
-const IDENTITY = { logo: 'ampfield-logo', icon: 'ampfield-mark' };
+// The site's identity in its settings: the logo, the logo for dark backgrounds and the site icon, files in design/logo/.
+const IDENTITY = { logo: 'ampfield-logo', logoDark: 'ampfield-logo-dark', icon: 'ampfield-mark' };
 
 // The meta line of an article in each language, by its locale (design/README.md, "Rules the design keeps"; the Swedish
 // in design/languages.md, "Words").
@@ -125,7 +124,7 @@ const NOT_IN_A_VERSION = ['type', 'address', 'slug', 'date', 'modified', 'publis
 // The types whose posts design/content/ gives no date, as no visitor reads one: a page, a canvas and an industry's page.
 // Each takes the moment the content is made at, as an insert does.
 const UNDATED = new Set(['page', 'canvas', 'industry']);
-// A type whose eyebrow, the label its teaser shows where it has no category (Konzilo Design's teaserOf()), is a field
+// A type whose eyebrow, the label its teaser shows where it has no category, is a field
 // of its own where design/content/ leaves the eyebrow out: a case study's customer, as the design shows it. The field
 // stays, since the core lets a site neither label its eyebrow for an editor nor require it, and the case study's facts
 // show the customer as a value of its own.
@@ -150,15 +149,10 @@ const IMAGES = join(DESIGN, 'images');
 const LOGOS = join(DESIGN, 'logo');
 const DOCUMENTS = join(DESIGN, 'documents');
 const DEMO = join(ROOT, 'demo-content');
-const CONTENT = resolve(ROOT, process.env.KONZILO_CONTENT ?? 'content');
-const CACHE = join(ROOT, 'node_modules/.cache/konzilo-demo');
-const WORK = join(CACHE, 'demo-content');
+const WORK = join(ROOT, 'node_modules/.cache/konzilo-demo/demo-content');
 // What the last run made from what: { inputs, output }, each a digest.
-const MADE = join(CACHE, 'demo-content.json');
-// package-lock.json stands for the packages, the core and Konzilo Design, whose intake and directive checks run; the
-// core's own code is read too, which an install without saving, such as of a pack of an unreleased core, changes
-// while the lock stays as it was.
-const INPUTS = ['design/content', 'design/documents', 'design/images', 'design/logo', 'design/site.design.json', 'site-description.json', 'scripts/demo-content.mjs', 'scripts/lib', 'package-lock.json', 'node_modules/@kntnt/konzilo/src'];
+const MADE = join(DESIGN, 'demo-content.json');
+const INPUTS = ['design/content', 'design/documents', 'design/images', 'design/logo', 'site-description.json', 'scripts/demo-content.mjs', 'scripts/lib', 'src/lib/search-texts.js'];
 
 // One digest of everything demo-content/ is made from.
 function inputsDigest() {
@@ -662,7 +656,7 @@ async function makeSource(site, out) {
     const file = fileOf(language);
     const known = ['title', 'slogan', 'description', 'publisher', 'header', 'menu', 'footer', 'forms', 'ai', 'cookieDeclaration', 'templates', ...TEMPLATES_ONLY];
     const unknown = Object.keys(one).filter((key) => !known.includes(key));
-    const carried = new Set(['cookieDeclaration.note', 'header.cta', 'header.menuWord', 'header.search', 'header.search.word', 'header.search.links', 'footer.upper.b1', 'footer.upper.a2', 'footer.lower.b1', 'footer.lower.a2']);
+    const carried = new Set(['cookieDeclaration.note', 'header.cta', 'header.search', 'header.search.links', 'footer.upper.b1', 'footer.upper.a2', 'footer.lower.b1', 'footer.lower.a2']);
     for (const [where, part] of Object.entries({ header: one.header, 'header.search': one.header.search ?? {}, 'footer.upper': one.footer.upper, 'footer.lower': one.footer.lower, cookieDeclaration: one.cookieDeclaration ?? {} })) {
       unknown.push(...Object.keys(part).map((key) => `${where}.${key}`).filter((key) => !carried.has(key) && !FRAME_ONLY.includes(key)));
     }
@@ -700,9 +694,7 @@ async function makeSource(site, out) {
       slogan: one.slogan,
       headerActionLabel: one.header.cta.label,
       headerActionPage: postId(one.header.cta.url, `${file}: header.cta`),
-      headerMenuWord: one.header.menuWord,
-      headerSearchWord: one.header.search?.word,
-      footerAbout: one.footer.upper.a2.text,
+      footerText: one.footer.upper.a2.text,
       footerNote: one.footer.lower.b1.text,
       // The words after the cookie policy's declaration, where site.json gives them (design/content/README.md asks for them).
       cookieDeclarationNote: one.cookieDeclaration?.note,
@@ -759,6 +751,7 @@ async function makeSource(site, out) {
   const settings = {
     title,
     logo: { src: picture(`logo:${IDENTITY.logo}`, 'the site\'s logo'), alt: given[0].title },
+    logoDark: { src: picture(`logo:${IDENTITY.logoDark}`, 'the site\'s logo for dark backgrounds') },
     icon: { src: picture(`logo:${IDENTITY.icon}`, 'the site icon') },
     ...ownSettings,
     search: { description: inEach(given.map((one) => one.description)), publisher },
@@ -799,20 +792,6 @@ async function makeSource(site, out) {
   return { left, posts, scheduled: posts.filter((post) => post.scheduled), drafts: posts.filter((post) => post.draft), sets: marking, versions, originals: originals.size, names, languages };
 }
 
-// Whether content/ is a copy of the demo content, as a build fills it: every file of it as demo-content/ holds it, and
-// every file of demo-content/ there but a post dated after now, which the core's konzilo-demo-content leaves out until
-// its moment, and a draft, which it leaves out.
-function isDemoCopy() {
-  if (!existsSync(DEMO)) return false;
-  const [inContent, inDemo] = [filesIn(CONTENT), filesIn(DEMO)];
-  const held = new Set(inContent);
-  if (!inContent.every((path) => inDemo.includes(path) && readFileSync(join(CONTENT, path)).equals(readFileSync(join(DEMO, path))))) return false;
-  const ahead = (path) => path.endsWith('.md') && new Date(/^date: (\S+)$/m.exec(readFileSync(join(DEMO, path), 'utf8'))?.[1] ?? 0) > new Date();
-  const draft = (path) => path.endsWith('.md') && isDraftFile(readFileSync(join(DEMO, path), 'utf8'));
-  const coming = (path) => path.split('/')[0].endsWith(COMING);
-  return inDemo.every((path) => held.has(path) || ahead(path) || draft(path) || coming(path));
-}
-
 // A post's content file, as the intake writes it with a coming version gone out, as demo content holds the coming
 // version (the core's site-template/README.md, Demo content): without the keys the seed takes from the post, or makes,
 // or leaves out of a coming version's source file, its date, its day of last change, its old addresses, its
@@ -829,24 +808,19 @@ function asComingVersion(text, { file, of, draft, moment }) {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { credits: { type: 'boolean' }, force: { type: 'boolean' } } });
+  const { values } = parseArgs({ options: { check: { type: 'boolean' }, credits: { type: 'boolean' }, force: { type: 'boolean' } } });
   if (values.credits) {
     console.log(JSON.stringify(creditsOfMasters(DEMO), null, 2));
     return;
   }
 
-  if (existsSync(CONTENT) && !isDemoCopy()) {
-    console.log(`demo-content: ${CONTENT} is no copy of demo-content/, so the site builds from content of its own; nothing is changed. Remove it to build from the demo content.`);
-    return;
-  }
-
   const inputs = inputsDigest();
   const last = existsSync(MADE) ? JSON.parse(readFileSync(MADE, 'utf8')) : null;
-  if (!values.force && last?.inputs === inputs && existsSync(DEMO) && last.output === digestOf(DEMO)) {
+  const asMade = last?.inputs === inputs && existsSync(DEMO) && last.output === digestOf(DEMO);
+  if (!values.force && !values.check && asMade) {
     console.log('demo-content: nothing it is made from has changed, so demo-content/ stays as it is');
     return;
   }
-  rmSync(MADE, { force: true });
 
   const { readSiteDescription } = await coreModule('src/site-description.js');
   const site = readSiteDescription(join(ROOT, 'site-description.json'));
@@ -970,14 +944,20 @@ async function main() {
   }
   if (problems.length > 0) stop(`the intake did not take the demo content as it is (its folders are kept in ${WORK}):\n  ${problems.join('\n  ')}`);
 
-  // content/ goes first, so that a run cut short here leaves no copy of the old demo content beside the new.
   // The ledger of which post each file is stays out: demo content has no history of builds, as the core's has none.
-  rmSync(CONTENT, { recursive: true, force: true });
-  replaceWithCopy(content, DEMO, { leaveOut: (path) => path === '.post-ids.json' });
+  rmSync(join(content, '.post-ids.json'), { force: true });
+  const files = filesIn(content);
+  if (values.check) {
+    const held = new Set(filesIn(DEMO));
+    const otherwise = [...new Set([...files, ...held])].filter((path) => !held.has(path) || !existsSync(join(content, path)) || !readFileSync(join(content, path)).equals(readFileSync(join(DEMO, path))));
+    if (otherwise.length > 0 && !asMade) stop(`demo-content/ is not what design/ gives now, in ${otherwise.join(', ')}: run \`konzilo run demo-content\`, and commit what it writes with the change`);
+    if (otherwise.length > 0) console.log(`demo-content: this release of Konzilo writes ${otherwise.length} files otherwise than the one demo-content/ was made with, which is as good: ${otherwise.join(', ')}; \`konzilo run demo-content --force\` writes them anew`);
+  } else {
+    replaceWithCopy(content, DEMO);
+    writeFileSync(MADE, jsonFile({ inputs, output: digestOf(DEMO) }));
+  }
   rmSync(WORK, { recursive: true, force: true });
-  writeFileSync(MADE, jsonFile({ inputs, output: digestOf(DEMO) }));
 
-  const files = filesIn(DEMO);
   const masters = files.filter((path) => path.startsWith('media/')).length;
   const live = report.posts.filter((post) => post.state === 'live').length;
   const scheduled = made.scheduled.map((post) => `${post.path}, for ${post.scheduled}`).join('; ');

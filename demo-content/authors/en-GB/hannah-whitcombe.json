@@ -1,0 +1,13 @@
+{
+  "name": "Hannah Whitcombe",
+  "description": "Country Manager for the United Kingdom. She opened Ampfield's Leeds office in 2022 and leads its work for retail parks, depots and distribution sites across the UK. She writes about the British market, fleet charging and living with the grid connection a site has.",
+  "image": {
+    "src": "../../media/portrait-hannah-whitcombe-20039d87f7.webp",
+    "alt": "Hannah Whitcombe",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.35
+    }
+  },
+  "translationKey": "eebaaab31528f566"
+}

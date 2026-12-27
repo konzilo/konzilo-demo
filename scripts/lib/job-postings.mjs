@@ -11,7 +11,7 @@
 //   Results Test refuses a jobLocation that names a LocalBusiness by its `@id`;
 // - `employmentType`, one of the guide's eight values, as they are written.
 //
-// Plain JavaScript that reads HTML alone, so that `npm run check` runs it on the built pages.
+// Plain JavaScript that reads HTML alone, so that `konzilo run check` runs it on the built pages.
 
 // The values the guide gives employmentType, case and all.
 const EMPLOYMENT_TYPES = ['FULL_TIME', 'PART_TIME', 'CONTRACTOR', 'TEMPORARY', 'INTERN', 'VOLUNTEER', 'PER_DIEM', 'OTHER'];

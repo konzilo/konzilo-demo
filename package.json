@@ -1,19 +1,17 @@
 {
   "name": "konzilo-demo",
   "private": true,
-  "description": "A demonstration website for the fictional company Ampfield Energy, built on Konzilo with a design made in Konzilo Design.",
+  "description": "A demonstration website for the fictional company Ampfield Energy, built on Konzilo.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "engines": {
-    "node": ">=26"
+    "node": ">=26",
+    "konzilo": "0.45"
   },
   "scripts": {
-    "logos": "konzilo-design logos design/site.design.json",
+    "dev": "konzilo dev",
+    "build": "konzilo build",
     "demo-content": "node scripts/demo-content.mjs",
-    "predev": "npm run --silent logos && npm run --silent demo-content && konzilo-demo-content",
-    "dev": "astro dev",
-    "prebuild": "npm run --silent logos && npm run --silent demo-content && konzilo-demo-content",
-    "build": "astro build",
     "check": "node scripts/check.mjs",
     "check:seed": "node scripts/check-seed.mjs",
     "shoot": "node scripts/shoot.mjs",
@@ -23,17 +21,8 @@
     "image:check:arches": "node image/checks/arches.mjs",
     "image:release": "node image/release.mjs"
   },
-  "dependencies": {
-    "@kntnt/konzilo": "file:vendor/kntnt-konzilo-0.41.0.tgz",
-    "@kntnt/konzilo-design": "file:vendor/kntnt-konzilo-design-0.34.0.tgz",
-    "astro": "7.4.13"
-  },
   "devDependencies": {
     "playwright-core": "1.64.1",
     "puppeteer-core": "25.16.0"
-  },
-  "overrides": {
-    "css-select": "7.0.0",
-    "css-what": "8.1.0"
   }
 }

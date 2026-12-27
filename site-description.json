@@ -8,8 +8,6 @@
     "smallestWidth": 400,
     "displayWidth": 1400
   },
-  "componentsFrom": "@kntnt/konzilo-design/directives/components.json",
-  "componentChecks": "@kntnt/konzilo-design/directives/checks",
   "types": {
     "page": {
       "collection": "pages",
@@ -176,22 +174,7 @@
     "solutions": { "label": { "en": "Solution", "sv": "Lösning" }, "plural": { "en": "Solutions", "sv": "Lösningar" }, "collection": "solutions" }
   },
   "presentations": {
-    "cards": { "label": "Cards", "options": {} },
-    "featured": { "label": "Featured", "options": {} },
-    "filtered": {
-      "label": "Filtered",
-      "options": {
-        "filters": { "label": "Rows", "type": "string", "control": "text" }
-      }
-    },
-    "offices": { "label": "Offices", "options": {} },
-    "rows": {
-      "label": "Rows",
-      "options": {
-        "pictures": { "label": "Pictures", "type": "boolean", "control": "toggle" },
-        "group": { "label": "Group", "type": "string", "control": "select", "options": ["year"] }
-      }
-    }
+    "offices": { "label": { "en": "Offices", "sv": "Kontor" }, "options": {} }
   },
   "menus": {
     "main": { "label": "Main menu" },
@@ -202,12 +185,10 @@
     "slogan": { "label": "Header: the slogan beside the logo", "type": "string", "control": "text", "translated": true },
     "headerActionLabel": { "label": "Header: call to action", "type": "string", "control": "text", "translated": true },
     "headerActionPage": { "label": "Header: page the call to action leads to", "type": "post", "control": "post", "translated": false },
-    "headerMenuWord": { "label": "Header: the menu button's word", "type": "string", "control": "text", "translated": true },
-    "headerSearchWord": { "label": "Header: the word in the empty search field", "type": "string", "control": "text", "translated": true },
-    "footerAbout": { "label": "Footer: about the company", "type": "string", "control": "textarea", "translated": true },
+    "footerText": { "label": "Footer: about the company", "type": "string", "control": "textarea", "translated": true },
     "footerNote": { "label": "Footer: note beside the publisher's details", "type": "string", "control": "textarea", "translated": true },
     "cookieDeclarationNote": { "label": "Cookie policy: the note after the declaration", "type": "string", "control": "textarea", "translated": true },
-    "articleMoreLabel": { "label": "Article: the link under Read more", "type": "string", "control": "text", "translated": true },
+    "articleMoreLabel": { "label": "Article: the link under the recommended reading", "type": "string", "control": "text", "translated": true },
     "articleMorePage": { "label": "Article: the page that link leads to", "type": "post", "control": "post", "translated": false },
     "caseStudyFactsHeading": { "label": "Case study: the heading over the project's facts", "type": "string", "control": "text", "translated": true },
     "caseStudyMoreHeading": { "label": "Case study: the heading over the other case studies", "type": "string", "control": "text", "translated": true },

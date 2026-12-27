@@ -2,8 +2,8 @@
 // Checks the site as it stands, in three steps, and stops at the first that fails:
 //
 //   1. the site description passes the core's own checker;
-//   2. scripts/demo-content.mjs makes the demo content with no refusal and no warning, and makes the same bytes
-//      when it is run again;
+//   2. demo-content/ is what design/ gives, made again with no refusal and no warning (scripts/demo-content.mjs
+//      --check);
 //   3. `npm run build` builds every address of the table in design/README.md, "The site", in each language, each
 //      post and term of design/content/ in the place of its {slug} in each language, but a post scheduled for a
 //      later moment and a draft, which demo-content/ holds and the build leaves out of the content it fills; the
@@ -14,15 +14,15 @@
 //      vacancy chooses as a Place, and its publisher's country a code (scripts/lib/job-postings.mjs), the contact page
 //      holds every office as a LocalBusiness, and no other page holds either.
 //
-//   npm run check
+//   konzilo run check
 //
-// It removes content/ where it is a copy of the demo content, as scripts/demo-content.mjs does, and stops where
-// content/ is the site's own, which the build would be made from.
+// It reads content/ as Konzilo's command fills it from demo-content/ in its copy of the site, where the site has no
+// content/ of its own, and stops where it has one, which the build would be made from.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { digestOf, filesIn } from './lib/files.mjs';
+import { filesIn } from './lib/files.mjs';
 import { coreModule, DEMO_MOMENT, isDraftFile, ROOT } from './lib/intake.mjs';
 import { graphOf, jobPostingProblems, nodesOf } from './lib/job-postings.mjs';
 
@@ -53,14 +53,10 @@ try {
 }
 console.log(`check: site-description.json passes the core's checker: ${Object.keys(site.types).length} types (${Object.keys(site.types).join(', ')}), ${Object.keys(site.taxonomies).length} taxonomies, ${Object.keys(site.components).length} components, ${Object.keys(site.presentations).length} presentations, ${Object.keys(site.forms).length} forms, ${Object.keys(site.menus).length} menus, ${site.settings.length} settings of its own`);
 
-// 2. The demo content, made twice.
-const once = run(process.execPath, ['scripts/demo-content.mjs', '--force']);
-if (!/0 refusals, 0 warnings/.test(once)) fail(`scripts/demo-content.mjs made no demo content:\n${once}`);
-const first = digestOf(DEMO);
-run(process.execPath, ['scripts/demo-content.mjs', '--force']);
-if (digestOf(DEMO) !== first) fail('scripts/demo-content.mjs made other bytes the second time');
-console.log(`check: ${once.trim().split('\n').map((line) => line.replace(/^demo-content: /, '')).join('\n       ')}`);
-console.log(`check: a second run made the same bytes, ${first.slice(0, 16)}…`);
+// 2. The demo content, made again and held to demo-content/.
+const made = run(process.execPath, ['scripts/demo-content.mjs', '--check']);
+if (!/0 refusals, 0 warnings/.test(made)) fail(`scripts/demo-content.mjs made no demo content:\n${made}`);
+console.log(`check: ${made.trim().split('\n').map((line) => line.replace(/^demo-content: /, '')).join('\n       ')}`);
 
 // 3. The build, and every address of the table.
 const built = run('npm', ['run', 'build']);
@@ -183,8 +179,8 @@ console.log(`check: every address of design/README.md's table is built in ${lang
 
 // The coming versions of design/content/, each a file of a folder beside a post's, `pages-coming/` beside `pages/`, in
 // each language (scripts/demo-content.mjs): demo-content/ holds each, in the folder beside its post's collection,
-// naming its post's content file, a post it holds published; the build leaves every such folder out of content/ and
-// says so of each file, and builds the post's page from the post's own content file, as demo-content/ holds it, so
+// naming its post's content file, a post it holds published; Konzilo's command leaves every such folder out of content/,
+// and the build makes the post's page from the post's own content file, as demo-content/ holds it, so
 // that the page reads as published: with each line of prose its post alone holds, and none its coming version alone
 // holds.
 const comingFolders = (folder) => (existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith('-coming')) : []);
@@ -214,7 +210,6 @@ for (const file of demoVersions) {
   const post = readFileSync(join(DEMO, of), 'utf8');
   const date = valueOf(join(DEMO, of), 'date');
   if (isDraftFile(post) || date === undefined || new Date(date) > new Date(DEMO_MOMENT)) fail(`demo-content/${file} is a coming version of ${of}, which demo-content/ holds as no published post`);
-  if (!built.includes(`left out ${file}, a coming version`)) fail(`the build did not say that it left out ${file}, a coming version`);
   if (!existsSync(join(ROOT, 'content', of)) || !readFileSync(join(ROOT, 'content', of)).equals(readFileSync(join(DEMO, of)))) fail(`content/ holds ${of} otherwise than demo-content/, which it is the post of ${file}`);
   const address = pageOfFile(of);
   if (!isBuilt(page(address))) fail(`${address}, the page of ${of}, which ${file} is a coming version of, is not built`);

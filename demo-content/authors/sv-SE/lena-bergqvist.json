@@ -1,0 +1,13 @@
+{
+  "name": "Lena Bergqvist",
+  "description": "Energimarknadsanalytiker på Ampfield. Hon följer elpriser, nättariffer, balansmarknader och rapporteringsregler i Sverige, Danmark, Nederländerna och Storbritannien, och omsätter dem i siffrorna i Ampfields offerter. Hon skriver om vad marknaden betyder för en anläggnings kalkyl.",
+  "image": {
+    "src": "../../media/portrait-lena-bergqvist-3430074ab8.webp",
+    "alt": "Lena Bergqvist",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.35
+    }
+  },
+  "translationKey": "4eca6fdc9923e12f"
+}

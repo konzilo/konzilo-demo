@@ -1,0 +1,116 @@
+{
+  "items": [
+    {
+      "title": "Lösningar",
+      "post": "9420c88837f5",
+      "url": "/sv/losningar/",
+      "items": [
+        {
+          "title": "Solceller på tak",
+          "post": "c3c7b44a7be4",
+          "url": "/sv/losningar/solceller-pa-tak/",
+          "description": "Solpaneler på taket du redan har, dimensionerade efter vad byggnaden förbrukar."
+        },
+        {
+          "title": "Batterilager",
+          "post": "6b4b62d1966b",
+          "url": "/sv/losningar/batterilager/",
+          "description": "Lägre effekttoppar och nätavgifter, och el som finns kvar när nätet går ner."
+        },
+        {
+          "title": "Laddning för fordonsflottor",
+          "post": "00e24319b4b3",
+          "url": "/sv/losningar/laddning-for-fordonsflottor/",
+          "description": "Depåladdning för skåpbilar och lastbilar, inom den nätanslutning du har."
+        },
+        {
+          "title": "Ampfield Pilot",
+          "post": "50b2cd5cda65",
+          "url": "/sv/losningar/ampfield-pilot/",
+          "description": "Programvara som mäter, styr och redovisar varje kilowattimme på anläggningen."
+        }
+      ]
+    },
+    {
+      "title": "Branscher",
+      "post": "bcd7d8319860",
+      "url": "/sv/branscher/",
+      "items": [
+        {
+          "title": "Logistik och lager",
+          "post": "4a34b5bc0d5c",
+          "url": "/sv/branscher/logistik/",
+          "description": "Stora tak, skåpbilar som laddar över natten och kylrum som går hela dagen."
+        },
+        {
+          "title": "Tillverkning",
+          "post": "fcf176b77ce7",
+          "url": "/sv/branscher/tillverkning/",
+          "description": "Jämn last på dagtid, och effekttopparna som avgör elnätsräkningen."
+        },
+        {
+          "title": "Handel och kommersiella fastigheter",
+          "post": "27614a9a3e47",
+          "url": "/sv/branscher/handel/",
+          "description": "Fastighetsel, hyresgästernas el och laddning för besökare."
+        }
+      ]
+    },
+    {
+      "title": "Insikter",
+      "post": "faead68c57f7",
+      "url": "/sv/insikter/",
+      "items": [
+        {
+          "title": "Guider",
+          "post": "9da3037b4b43",
+          "url": "/sv/insikter/kategori/guider/",
+          "description": "Så planerar, köper och driver du energi på plats, steg för steg."
+        },
+        {
+          "title": "Marknad och politik",
+          "post": "4b3f93569354",
+          "url": "/sv/insikter/kategori/marknad-och-politik/",
+          "description": "Elpriser, nättariffer och reglerna som styr dem."
+        },
+        {
+          "title": "Nyheter",
+          "post": "a3d89c0a5335",
+          "url": "/sv/insikter/kategori/nyheter/",
+          "description": "Nya projekt, nya kontor och det som förändras hos Ampfield."
+        }
+      ]
+    },
+    {
+      "title": "Om oss",
+      "post": "fc528f05920f",
+      "url": "/sv/om-oss/",
+      "items": [
+        {
+          "title": "Om oss",
+          "post": "fc528f05920f",
+          "url": "/sv/om-oss/",
+          "description": "Vilka vi är, vad vi står för och hur vi kom hit."
+        },
+        {
+          "title": "Team",
+          "post": "ea6c0a8c8479",
+          "url": "/sv/om-oss/team/",
+          "description": "De nio personer som leder Ampfield."
+        },
+        {
+          "title": "Karriär",
+          "post": "daa05ceb06af",
+          "url": "/sv/om-oss/karriar/",
+          "description": "Lediga tjänster, och hur vi anställer."
+        },
+        {
+          "title": "Kontakt",
+          "post": "9e624334158d",
+          "url": "/sv/kontakt/",
+          "description": "Kontor i Göteborg, Malmö, Rotterdam och Leeds."
+        }
+      ]
+    }
+  ]
+}

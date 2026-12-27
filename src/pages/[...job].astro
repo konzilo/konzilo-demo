@@ -1,31 +1,29 @@
 ---
 // A vacancy, the site's own type `job`, at its address, /about/careers/<slug>/ (site-description.json), made like an
-// article as Konzilo Design's docs/spec/konzilo.md (The templates, A type with no picture) places it and the approved
-// design had it:
+// article without a picture:
 //
-// - its opening on tint, with its excerpt as its deck and, under it, its facts, a Value List of the type's fields
+// - its opening on tint, with its excerpt as its deck and, under it, its facts, a list of values of the type's fields
 //   (src/lib/facts.js), and one main action to the body's crosshead on how to apply;
-// - its body with its following menu;
-// - "Other vacancies", the others by their last day to apply, soonest first, in Konzilo Design's `rows` presentation,
-//   and a link to the section of the careers page that lists them.
+// - its body with the menu of its headings;
+// - "Other vacancies", the others by their last day to apply, soonest first, as rows, and a link to the section of the
+//   careers page that lists them.
 //
-// The Value List, the actions and the band of other vacancies are Konzilo Design's page parts, ValueList, Actions and
-// Section, and the rows its presentation Rows. Every word the template shows that no post holds, the action, the menu's label, "Other vacancies" and its
-// link, is a setting of the site's own; the action leads to the crosshead in its words, by the id the core gives a
-// crosshead, its words in lower case joined by hyphens.
-import Body from '@kntnt/konzilo/astro/Body.astro';
-import { entryPages } from '@kntnt/konzilo/astro/languages';
-import { listedPosts } from '@kntnt/konzilo/astro/post-lists';
-import { siteSettings } from '@kntnt/konzilo/astro/site-settings';
-import Actions from '@kntnt/konzilo-design/page-parts/Actions.astro';
-import ArticleBody from '@kntnt/konzilo-design/page-parts/ArticleBody.astro';
-import ArticleOpening from '@kntnt/konzilo-design/page-parts/ArticleOpening.astro';
-import Section from '@kntnt/konzilo-design/page-parts/Section.astro';
-import ValueList from '@kntnt/konzilo-design/page-parts/ValueList.astro';
-import Rows from '@kntnt/konzilo-design/presentations/Rows.astro';
+// Every word the template shows that no post holds, the action, the menu's label, "Other vacancies" and its link, is a
+// setting of the site's own; the action leads to the crosshead in its words, by the id Konzilo gives a crosshead, its
+// words in lower case joined by hyphens.
+import Body from '@konzilo/core/astro/Body.astro';
+import { designPage } from '@konzilo/core/astro/design';
+import { entryPages } from '@konzilo/core/astro/languages';
+import { listedPosts } from '@konzilo/core/astro/post-lists';
+import { siteSettings } from '@konzilo/core/astro/site-settings';
+import Actions from '@konzilo/core/astro/page-parts/Actions.astro';
+import ArticleBody from '@konzilo/core/astro/page-parts/ArticleBody.astro';
+import ArticleOpening from '@konzilo/core/astro/page-parts/ArticleOpening.astro';
+import Section from '@konzilo/core/astro/page-parts/Section.astro';
+import ValueList from '@konzilo/core/astro/page-parts/ValueList.astro';
+import Rows from '@konzilo/core/astro/presentations/Rows.astro';
 import { render } from 'astro:content';
 import Site from '../layouts/Site.astro';
-import { givePageContext } from '../lib/design-page.js';
 import { factsOf } from '../lib/facts.js';
 
 export function getStaticPaths() {
@@ -34,7 +32,7 @@ export function getStaticPaths() {
 
 const { entry, page } = Astro.props;
 const { Content } = await render(entry);
-await givePageContext(Astro, { entry, title: entry.data.title });
+await designPage(Astro, { entry, title: entry.data.title });
 const settings = (await siteSettings(Astro.url)) ?? {};
 
 // The opening takes the excerpt as its deck, where an article has its standfirst.

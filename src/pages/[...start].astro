@@ -1,20 +1,18 @@
 ---
-// The start page, at /. Where an Admin has chosen a page as the start page, in the Site settings under Start page, the
-// core's startPages() gives its entry, which the site shows at / and at no other address: its own address leads here,
-// and a list in it with pages of its own has its later pages at /page/2/ and on. It is drawn as any page's body is, as
-// the design's bands through Konzilo Design's PageBody, with no trail, and its head is the start page's, which the
-// core's Head writes from the entry. Where none is chosen, the start page is the site's own: its title and
-// description in the package's title band, and its newest articles as the design's cards.
-import Body from '@kntnt/konzilo/astro/Body.astro';
-import { startPages } from '@kntnt/konzilo/astro/languages';
-import { listedPosts } from '@kntnt/konzilo/astro/post-lists';
-import { siteSettings } from '@kntnt/konzilo/astro/site-settings';
-import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';
-import TitleBand from '@kntnt/konzilo-design/page-parts/TitleBand.astro';
-import Cards from '@kntnt/konzilo-design/presentations/Cards.astro';
+// The start page of each language, at its prefix. Where an Admin has chosen a page as the start page, in the site
+// settings, startPages() gives its entry, which is drawn as a page is but with no breadcrumbs, and at no other address;
+// a list in it with pages of its own has its later pages at /page/2/ and on. Where none is chosen, the start page is
+// the site's title and description, and its newest articles as cards.
+import Body from '@konzilo/core/astro/Body.astro';
+import { designPage } from '@konzilo/core/astro/design';
+import { startPages } from '@konzilo/core/astro/languages';
+import PageBody from '@konzilo/core/astro/page-parts/PageBody.astro';
+import TitleBand from '@konzilo/core/astro/page-parts/TitleBand.astro';
+import { listedPosts } from '@konzilo/core/astro/post-lists';
+import Cards from '@konzilo/core/astro/presentations/Cards.astro';
+import { siteSettings } from '@konzilo/core/astro/site-settings';
 import { render } from 'astro:content';
 import Site from '../layouts/Site.astro';
-import { givePageContext } from '../lib/design-page.js';
 
 export function getStaticPaths() {
   return startPages('start');
@@ -22,8 +20,8 @@ export function getStaticPaths() {
 
 const { entry, page } = Astro.props;
 const Content = entry ? (await render(entry)).Content : null;
-const settings = entry ? {} : ((await siteSettings(Astro.url)) ?? {});
-await givePageContext(Astro, { entry, title: entry ? entry.data.title : settings.title, trail: false });
+const settings = (await siteSettings(Astro.url)) ?? {};
+await designPage(Astro, { entry, title: entry ? entry.data.title : settings.title, breadcrumbs: false });
 const articles = entry ? [] : await listedPosts({ type: 'article', number: 9 });
 ---
 {entry ? (
@@ -32,7 +30,7 @@ const articles = entry ? [] : await listedPosts({ type: 'article', number: 9 });
   </Site>
 ) : (
   <Site>
-    <TitleBand trail={false} deck={settings.search?.description} />
+    <TitleBand deck={settings.search?.description} />
     <PageBody title={false}><Cards posts={articles} list={articles.list} /></PageBody>
   </Site>
 )}

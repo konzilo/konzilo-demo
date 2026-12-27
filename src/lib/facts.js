@@ -4,11 +4,11 @@
 // language, a day as a <time> in the core's long form, a select's option by the label the core gives it in the page's
 // language, and each post a field of the type `post` chooses by its name in breadcrumbs, else its title, linked to its
 // address, as the core's chosenPosts() gives them in the page's language. A field without a value is left out.
-import { chosenPosts } from '@kntnt/konzilo/astro/chosen-posts';
-import { longDate, optionLabel } from '@kntnt/konzilo/astro/helpers';
-import { publicSite } from '@kntnt/konzilo/astro';
+import { chosenPosts } from '@konzilo/core/astro/chosen-posts';
+import { longDate, optionLabel } from '@konzilo/core/astro/helpers';
+import { publicSite } from '@konzilo/core/astro';
 import description from '../../site-description.json';
-import { labelIn } from './words.js';
+import { labelIn } from './labels.js';
 
 const escapeText = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escapeAttribute = (text) => escapeText(text).replace(/"/g, '&quot;');

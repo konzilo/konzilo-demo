@@ -1,17 +1,21 @@
-node_modules/
-dist/
-.astro/
-.DS_Store
-*.bak.json
-
-# What Konzilo Design exports is made again by one command
-design/export/*.zip
-
-# The site's made files: its demo content, by scripts/demo-content.mjs from design/; the content it is built
-# from, a copy of the demo content; and the design's logos, by `npm run logos`
-/demo-content/
+# A site's content is its own repository's, never this one's. A local copy's is the demo content, demo-content/.
 /content/
-/public/logos/
 
-# Screenshots of the built site, by `npm run shoot`
+/node_modules/
+
+# Astro's own output.
+/.astro/
+/dist/
+
+.DS_Store
+
+# An archive of the site, which `konzilo export` writes here where it is given no other place, and which a whole one
+# holds every login and key in: never the site repository's.
+*.konzilo
+*.konzilo.age
+
+# A server's own settings, beside .env on the server: never this repository's.
+/server.env
+
+# Screenshots of the site, by `npm run shoot`.
 /shots/

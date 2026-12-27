@@ -1,91 +1,42 @@
 ---
-// Every page's frame: Konzilo Design's Page, Header and Footer, as its docs/spec/konzilo.md shows a Konzilo site's
-// layout, with what the core writes on every page placed in them: its head (Head), its consent banner, first in the
-// body, and its consent controls, in the footer's lower B2. The header holds the logo and slogan, the search, the
-// language switcher, the menu button with the megamenu, and the call to action; the footer the brand, the social
-// links, the words about the company, the menu's top level, the publisher's details, the note, the legal pages and
-// the consent controls. Their props come from src/lib/frame.js. The publisher's details stand in the lower A1, written as Konzilo Design's `wire`
-// writes them: those Sweden's e-handelslagen asks a site that offers services to give, from the publisher of the
-// core's search and sharing settings, labelled with the core's frame texts in the page's language, its place,
-// country, register and supervisory authority the page's language's. Every word is the page's language's: the
-// settings and menus of its language, and its search page, whose address is that language's (the core's
-// searchPage(), from the site's root, which frameProps() puts below the site's base). A
-// canvas, the core's blank page, has neither header nor footer.
+// The frame every page of the site stands in: its head, its header and its footer, drawn with
+// Konzilo's components in the site's design.
 //
-// Page holds the page's one <main>, so a template writes none.
-import design from '../../design/site.design.json';
-import { publicSite } from '@kntnt/konzilo/astro';
-import ConsentBanner from '@kntnt/konzilo/astro/ConsentBanner.astro';
-import ConsentControls from '@kntnt/konzilo/astro/ConsentControls.astro';
-import Head from '@kntnt/konzilo/astro/Head.astro';
-import { builtInType, legalPages, oneLine, postalAddress as postalAddressOf } from '@kntnt/konzilo/astro/helpers';
-import { languageSwitcher, pageLanguage, pageTexts, startPage } from '@kntnt/konzilo/astro/languages';
-import { searchPage } from '@kntnt/konzilo/astro/search';
-import { siteMenu, siteSettings } from '@kntnt/konzilo/astro/site-settings';
-import Footer from '@kntnt/konzilo-design/components/Footer.astro';
-import Header from '@kntnt/konzilo-design/components/Header.astro';
-import Page from '@kntnt/konzilo-design/components/Page.astro';
-import '@kntnt/konzilo-design/components.css';
-import { frameProps } from '../lib/frame.js';
-import { headerWords } from '../lib/words.js';
+// Konzilo's siteFrame() gathers what the frame shows from the site settings and the menus, in the
+// page's language: in the header the logo and the slogan, the main menu, the search, the languages and
+// the call to action; in the footer the brand, the social links, the footer text, the main menu's top
+// level, the publisher's details, the footer note, the legal pages and the consent's controls. What an
+// Admin has not filled in is not there. Where each part stands, and whether it does, is the design's.
+//
+// A page gives the layout the entry it shows, and the page of its post list with pages of its own, from
+// 1, or the title of a page that shows no entry; Head writes the title tag, the search and sharing
+// tags, the icons and the design's stylesheet from them. A canvas, the blank page, has neither header
+// nor footer. Page holds the page's one <main>, so a template writes none.
+import { publicSite } from '@konzilo/core/astro';
+import ConsentBanner from '@konzilo/core/astro/ConsentBanner.astro';
+import ConsentControls from '@konzilo/core/astro/ConsentControls.astro';
+import Head from '@konzilo/core/astro/Head.astro';
+import Footer from '@konzilo/core/astro/components/Footer.astro';
+import Header from '@konzilo/core/astro/components/Header.astro';
+import Page from '@konzilo/core/astro/components/Page.astro';
+import { siteFrame } from '@konzilo/core/astro/design';
 
 const { entry, title, page } = Astro.props;
-const framed = builtInType(entry) !== 'canvas';
-const settings = (await siteSettings(Astro.url)) ?? {};
-const menus = {
-  main: (await siteMenu('main', Astro.url)) ?? [],
-  social: (await siteMenu('social', Astro.url)) ?? [],
-  search: (await siteMenu('search', Astro.url)) ?? [],
-};
-const language = pageLanguage(Astro.url);
-const texts = pageTexts(Astro.url);
-const switcher = await languageSwitcher(Astro.url, entry);
-const frame = frameProps({
-  design,
-  settings,
-  menus,
-  legal: legalPages(settings),
-  current: Astro.url.pathname,
-  base: import.meta.env.BASE_URL,
-  home: startPage(language),
-  search: { address: searchPage(Astro.url).address, label: texts.search.label },
-  switcher,
-  // The header's words in the page's language: the core's texts where it has them, else the language's own.
-  words: { ...headerWords(language.locale), mainMenu: texts.frame.mainMenu, search: texts.search.submit, searchHeading: texts.search.title, ...(switcher ? { languages: switcher.label } : {}) },
-});
-// The publisher's details, each line, where the publisher has a name.
-const words = texts.frame;
-const publisher = settings.search?.publisher ?? {};
-const postalAddress = postalAddressOf(publisher, Astro.url);
-const supervisoryAuthority = oneLine(publisher.supervisoryAuthority);
+const frame = await siteFrame(Astro.url, entry);
 ---
 <html lang={publicSite(Astro.url).languageTag}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
     <Head entry={entry} title={title} page={page} />
   </head>
   <body>
     <ConsentBanner />
     <Page {...frame.page}>
-      {framed && <Header {...frame.header} slot="header" />}
+      {frame.header && <Header {...frame.header} slot="header" />}
       <slot />
-      {framed && (
-        <Footer {...frame.footer} slot="footer">
-          {publisher.name && (
-            <address slot="lower-a1" class="kn-footer-muted">
-              {publisher.name}
-              {publisher.organisationNumber && <><br />{words.organisationNumber} {publisher.organisationNumber}</>}
-              {postalAddress && <><br />{postalAddress}</>}
-              {publisher.email && <><br /><a href={`mailto:${publisher.email}`}>{publisher.email}</a></>}
-              {publisher.vatNumber && <><br />{words.vatNumber} {publisher.vatNumber}</>}
-              {publisher.tradeRegister && <><br />{words.tradeRegister.replace('{register}', () => publisher.tradeRegister)}</>}
-              {supervisoryAuthority && <><br />{words.supervisoryAuthority} {supervisoryAuthority}</>}
-            </address>
-          )}
-          <ConsentControls slot="lower-b2" links={false} />
-        </Footer>
-      )}
+      {frame.footer && <Footer {...frame.footer} slot="footer"><ConsentControls links={false} slot="consent" /></Footer>}
     </Page>
   </body>
 </html>

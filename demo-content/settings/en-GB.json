@@ -1,0 +1,265 @@
+{
+  "title": "Ampfield Energy",
+  "logo": {
+    "src": "../media/logo-31769f5f5a.svg",
+    "alt": "Ampfield Energy"
+  },
+  "logoDark": {
+    "src": "../media/logo-dark-c686a2613e.svg"
+  },
+  "icon": {
+    "src": "../media/site-icon-f83e046da4.svg"
+  },
+  "slogan": "On-site energy for industry",
+  "headerActionLabel": "Book a site assessment",
+  "headerActionPage": {
+    "title": "Find out what your site can produce, store and charge",
+    "url": "/en/go/site-assessment/"
+  },
+  "footerText": "Ampfield Energy designs, builds, finances and runs solar, battery storage and charging on industrial and commercial sites in Sweden, Denmark, the Netherlands and the United Kingdom.",
+  "footerNote": "Registered office: Gothenburg\nAmpfield Energy is a fictional company.\nThis site demonstrates [Konzilo](https://www.konzilo.com/).",
+  "cookieDeclarationNote": "Your browser may also keep things the site does not ask it to, such as its cache. You can remove what a site has stored in your browser's settings; that also removes your choice, and the site will ask again. Questions about this policy: privacy@ampfield.example.",
+  "articleMoreLabel": "More articles",
+  "articleMorePage": {
+    "title": "What we learn on roofs, in depots and from the grid",
+    "url": "/en/insights/"
+  },
+  "caseStudyFactsHeading": "The project",
+  "caseStudyMoreHeading": "More case studies",
+  "caseStudyMoreLabel": "All case studies",
+  "caseStudyMorePage": {
+    "title": "What we built, and what it changed",
+    "url": "/en/customers/"
+  },
+  "caseStudyClosing": {
+    "title": "Case study: the closing band",
+    "file": "bands/en-GB/case-study-closing.md"
+  },
+  "vacancyApplyLabel": "How to apply",
+  "vacancyMenuLabel": "On this page",
+  "vacancyOthersHeading": "Other vacancies",
+  "vacancyAllLabel": "All vacancies",
+  "vacancyAllPage": {
+    "title": "Build systems that run for thirty years",
+    "url": "/en/about/careers/"
+  },
+  "vacancyAllAnchor": "open-positions",
+  "termNewsletter": {
+    "title": "Term page: the newsletter band",
+    "file": "bands/en-GB/newsletter.md"
+  },
+  "search": {
+    "separator": "–",
+    "description": "Ampfield Energy designs, builds, finances and runs rooftop solar, battery storage and fleet charging on industrial and commercial sites in Sweden, Denmark, the Netherlands and the United Kingdom.",
+    "publisher": {
+      "kind": "Organization",
+      "name": "Ampfield Energy AB",
+      "organisationNumber": "559214-3871",
+      "vatNumber": "SE559214387101",
+      "tradeRegister": "Bolagsverket's trade register",
+      "street": "Fältverksgatan 6",
+      "postalCode": "417 64",
+      "locality": "Gothenburg",
+      "country": "SE",
+      "email": "hello@ampfield.example",
+      "telephone": "+46 31 390 06 00",
+      "profiles": "https://www.linkedin.com/\nhttps://www.youtube.com/"
+    },
+    "home": {
+      "title": "{{ site.title }}",
+      "description": "{{ site.description }}",
+      "socialTitle": "{{ site.title }}",
+      "socialDescription": "{{ site.description }}"
+    },
+    "types": {
+      "page": {
+        "description": "{{ post.auto_description }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "WebPage"
+      },
+      "canvas": {
+        "description": "{{ post.auto_description }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "WebPage"
+      },
+      "industry": {
+        "description": "{{ post.auto_description }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "WebPage"
+      },
+      "article": {
+        "description": "{{ post.auto_description }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "Article"
+      },
+      "case-study": {
+        "title": "{{ post.title }} {{ sep }} {{ site.title }}",
+        "description": "{{ post.auto_description }}",
+        "socialTitle": "{{ post.title }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "Article"
+      },
+      "job": {
+        "title": "{{ post.title }} {{ sep }} {{ site.title }}",
+        "description": "{{ post.auto_description }}",
+        "socialTitle": "{{ post.title }}",
+        "socialDescription": "{{ post.auto_description }}",
+        "schema": "JobPosting"
+      }
+    }
+  },
+  "metaLine": {
+    "types": {
+      "page": {},
+      "industry": {},
+      "article": {
+        "format": "By {authors} • Published {date} in {category}"
+      },
+      "case-study": {},
+      "job": {}
+    }
+  },
+  "breadcrumbs": {
+    "types": {
+      "page": {
+        "current": true
+      },
+      "canvas": {
+        "current": false
+      },
+      "industry": {
+        "current": false
+      },
+      "article": {
+        "current": false
+      },
+      "case-study": {
+        "current": false
+      },
+      "job": {
+        "current": false
+      }
+    }
+  },
+  "ai": {
+    "home": {
+      "markdown": true,
+      "llms": true,
+      "llmsFull": true
+    },
+    "signals": {
+      "search": "defer",
+      "aiInput": "grant",
+      "aiTrain": "defer"
+    },
+    "types": {
+      "page": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": true
+      },
+      "canvas": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": false
+      },
+      "industry": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": true
+      },
+      "article": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": false
+      },
+      "case-study": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": false
+      },
+      "job": {
+        "markdown": true,
+        "llms": true,
+        "llmsFull": false
+      }
+    }
+  },
+  "consent": {
+    "bannerTitle": "Your privacy",
+    "bannerAccept": "Accept all",
+    "bannerReject": "Reject optional",
+    "bannerCustomise": "Customise",
+    "dialogTitle": "Privacy settings",
+    "dialogIntroduction": "Choose what the site may load and store beyond what it needs to work. Each category lists its services, who provides them, what they store and for how long. Your choice holds for 12 months. You can change or withdraw it at any time from the footer of every page.",
+    "dialogAccept": "Accept all",
+    "dialogReject": "Reject optional",
+    "dialogSave": "Save my choices",
+    "dialogClose": "Close",
+    "footerChange": "Change privacy settings",
+    "footerWithdraw": "Withdraw consent",
+    "noticeWithdrawn": "Your consents have been withdrawn. The page will reload.",
+    "placeholderQuestion": "Allow {service} to play this content?",
+    "placeholderButton": "Allow and play",
+    "objectionText": "We can’t see who you are, we don’t follow you from one visit to the next, and we don’t profile you. All we do is count the visits: how many there are, which pages are read and for how long, from which country, in which language and with which browser, and when in the day. We do so on our legitimate interest in knowing this. If you disagree, you have the right to [object].",
+    "objectionObjected": "You have objected to the counting, so your visits are not counted. [Undo your objection]",
+    "objectionTitle": "Don’t count my visits",
+    "objectionAppeal": "Do you really want us to stop counting your visits? We can’t see who you are, and we don’t follow you from one visit to the next. The figures help us understand what is valuable on the site and what we need to do better.",
+    "objectionConfirm": "Don’t count my visits",
+    "objectionCancel": "Cancel",
+    "necessaryName": "Necessary",
+    "necessaryDescription": "What the site needs to work and to remember your choice. Always on.",
+    "functionalName": "Functional",
+    "functionalDescription": "Content and features from other services, such as videos and charts, whose providers do not use what they learn for their own advertising or profiling.",
+    "statisticsName": "Statistics",
+    "statisticsDescription": "Measuring how visitors use the site, so that it can be made better.",
+    "statisticsWithoutStorageDescription": "Measuring how visitors use the site, so that it can be made better. Each visit is counted from the first page, without storing anything in your browser or reading your device’s properties. With your consent, the statistics also store an ID in your browser, so that a visitor who comes back is counted once.",
+    "marketingName": "Marketing",
+    "marketingDescription": "Content and features from services whose providers may use what they learn about you for their own advertising or profiling."
+  },
+  "tagManager": {
+    "manager": "None",
+    "provider": {}
+  },
+  "legalPages": {
+    "privacyPolicy": {
+      "title": "Privacy policy",
+      "url": "/en/privacy-policy/"
+    },
+    "cookiePolicy": {
+      "title": "Cookie policy",
+      "url": "/en/cookie-policy/"
+    },
+    "accessibilityStatement": {
+      "title": "Accessibility statement",
+      "url": "/en/accessibility/"
+    }
+  },
+  "forms": {
+    "contact": {
+      "confirmation": "Thank you. We have your message and will answer within one working day."
+    },
+    "assessment": {
+      "confirmation": "Thank you. An engineer will call you within two working days to agree a day for the visit."
+    },
+    "newsletter": {
+      "confirmation": "Thank you. Your first newsletter arrives at the start of next month."
+    }
+  },
+  "feeds": {
+    "item": "The summary",
+    "posts": 10
+  },
+  "related": {
+    "freshness": true,
+    "halfLife": 90
+  },
+  "imageUpload": {
+    "longestSide": 3840,
+    "quality": 90
+  },
+  "shareLinks": {
+    "days": 3,
+    "recordDays": 30
+  }
+}

@@ -9,19 +9,19 @@ import { readFileSync } from 'node:fs';
 const DESCRIPTION = new URL('../../site-description.json', import.meta.url);
 const CORES_OWN = ' (The core\'s own text.)';
 
-// The file of a language's words, by its locale (`sv_SE`): the main language's at the folder's root.
-function fileOf(locale) {
+// The file at `path` of a language's folder in design/content/, by its locale (`sv_SE`): the main language's at the root.
+export function fileOf(locale, path) {
   const { languages } = JSON.parse(readFileSync(DESCRIPTION, 'utf8'));
   if (!languages?.includes(locale)) throw new Error(`site-description.json declares no language ${locale}`);
   const folder = locale === languages[0] ? '' : `${locale.replace('_', '-')}/`;
-  return new URL(`../../design/content/${folder}system/search.md`, import.meta.url);
+  return new URL(`../../design/content/${folder}${path}`, import.meta.url);
 }
 
 /**
  * @param {string} locale The language's locale, as the site description declares it: `en_GB`.
  */
 export function searchTexts(locale) {
-  const file = fileOf(locale);
+  const file = fileOf(locale, 'system/search.md');
   const texts = {};
   for (const line of readFileSync(file, 'utf8').split('\n')) {
     const row = /^\| `site\.search\.([A-Za-z]+)` \| (.+) \|$/.exec(line);

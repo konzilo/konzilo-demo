@@ -1,0 +1,20 @@
+{
+  "items": [
+    {
+      "title": "LinkedIn",
+      "url": "https://www.linkedin.com/"
+    },
+    {
+      "title": "YouTube",
+      "url": "https://www.youtube.com/"
+    },
+    {
+      "title": "E-mail",
+      "url": "mailto:hello@ampfield.example"
+    },
+    {
+      "title": "RSS feed",
+      "url": "/en/insights/feed/"
+    }
+  ]
+}

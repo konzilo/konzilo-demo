@@ -1,0 +1,13 @@
+{
+  "name": "Priya Raman",
+  "description": "Chef för projektering och leverans på Ampfield. Hon började 2016 som företagets femte ingenjör och leder i dag de sextio ingenjörer och installatörer som inventerar, projekterar och bygger varje anläggning, från hållfasthetskontrollen av taket till överlämningen. Hon skriver om tak, bärande konstruktioner, batterier och nätanslutningar.",
+  "image": {
+    "src": "../../media/portrait-priya-raman-c0ead55bf2.webp",
+    "alt": "Priya Raman",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.35
+    }
+  },
+  "translationKey": "ba9fcfb4e5218306"
+}

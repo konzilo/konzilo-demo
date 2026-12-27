@@ -1,0 +1,116 @@
+{
+  "items": [
+    {
+      "title": "Solutions",
+      "post": "9420c88837f5",
+      "url": "/en/solutions/",
+      "items": [
+        {
+          "title": "Rooftop solar",
+          "post": "c3c7b44a7be4",
+          "url": "/en/solutions/rooftop-solar/",
+          "description": "Panels on the roof you already have, sized to what the building uses."
+        },
+        {
+          "title": "Battery storage",
+          "post": "6b4b62d1966b",
+          "url": "/en/solutions/battery-storage/",
+          "description": "Lower peaks and grid fees, and power that stays on when the grid fails."
+        },
+        {
+          "title": "Fleet charging",
+          "post": "00e24319b4b3",
+          "url": "/en/solutions/fleet-charging/",
+          "description": "Depot charging for vans and trucks, within the grid connection you have."
+        },
+        {
+          "title": "Ampfield Pilot",
+          "post": "50b2cd5cda65",
+          "url": "/en/solutions/ampfield-pilot/",
+          "description": "Software that measures, controls and reports every kilowatt-hour on site."
+        }
+      ]
+    },
+    {
+      "title": "Industries",
+      "post": "bcd7d8319860",
+      "url": "/en/industries/",
+      "items": [
+        {
+          "title": "Logistics and warehousing",
+          "post": "4a34b5bc0d5c",
+          "url": "/en/industries/logistics/",
+          "description": "Large roofs, vans that charge overnight, and cold stores that run all day."
+        },
+        {
+          "title": "Manufacturing",
+          "post": "fcf176b77ce7",
+          "url": "/en/industries/manufacturing/",
+          "description": "Steady daytime loads, and the peaks that set the grid bill."
+        },
+        {
+          "title": "Retail and commercial property",
+          "post": "27614a9a3e47",
+          "url": "/en/industries/retail/",
+          "description": "Landlord supply, tenants' power and charging for visitors."
+        }
+      ]
+    },
+    {
+      "title": "Insights",
+      "post": "faead68c57f7",
+      "url": "/en/insights/",
+      "items": [
+        {
+          "title": "Guides",
+          "post": "9da3037b4b43",
+          "url": "/en/insights/category/guides/",
+          "description": "How to plan, buy and run on-site energy, step by step."
+        },
+        {
+          "title": "Market and policy",
+          "post": "4b3f93569354",
+          "url": "/en/insights/category/market-and-policy/",
+          "description": "Electricity prices, grid tariffs and the rules that move them."
+        },
+        {
+          "title": "Company news",
+          "post": "a3d89c0a5335",
+          "url": "/en/insights/category/company-news/",
+          "description": "New projects, new offices and what changes at Ampfield."
+        }
+      ]
+    },
+    {
+      "title": "About",
+      "post": "fc528f05920f",
+      "url": "/en/about/",
+      "items": [
+        {
+          "title": "About us",
+          "post": "fc528f05920f",
+          "url": "/en/about/",
+          "description": "Who we are, what we hold to, and how we got here."
+        },
+        {
+          "title": "Team",
+          "post": "ea6c0a8c8479",
+          "url": "/en/about/team/",
+          "description": "The nine people who run Ampfield."
+        },
+        {
+          "title": "Careers",
+          "post": "daa05ceb06af",
+          "url": "/en/about/careers/",
+          "description": "Open positions, and how we hire."
+        },
+        {
+          "title": "Contact",
+          "post": "9e624334158d",
+          "url": "/en/contact/",
+          "description": "Offices in Gothenburg, Malmö, Rotterdam and Leeds."
+        }
+      ]
+    }
+  ]
+}
