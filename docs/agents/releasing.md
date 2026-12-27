@@ -32,6 +32,8 @@ Known upstream fault: the build warns twice `[lightningcss minify] 'target-curre
 
 The image is built from a commit, and its labels name that commit and the version given, so commit first. `konzilo` must be on the PATH (*Taking up a release*), and `npm install` have brought the browser's driver the checks use. `X.Y.Z` is the image's version; the commit it names is tagged `vX.Y.Z` afterwards. Where the machine's builds share a turn, as Konzilo's do (its `scripts/turn.js`), each build of the image and each run of it goes in it: `node ~/Projects/konzilo/scripts/turn.js <command>`.
 
+Look at the free space on Docker's disk first (`docker system df` says who holds it). On 2026-12-27 the build for one platform took 9 GB of it, and the build for both did not fit in 11: it stopped with `ENOSPC` late in the build. Where a build stops so, `docker buildx rm kdemo-img-builder` gives its part back.
+
 ```
 konzilo run image:test
 npm run image:build -- --platform both --version X.Y.Z --tag kdemo-img-konzilo-demo:X.Y.Z
