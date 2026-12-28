@@ -2,7 +2,7 @@
 // The image's one program, under tini: it starts Konzilo's programs in order (programs.mjs), prints a few plain
 // lines and then, when the site is ready, its five addresses and how to sign in, and stops everything at Ctrl-C
 // (SIGINT) or SIGTERM. When a program stops by itself, it says which, shows its last lines and stops with
-// status 1. Each program's whole output is in /tmp/konzilo-logs/<name>.log, which `docker exec` reads.
+// status 1, but for one that ends itself to be started again (programs.mjs, `startsAgain`). Each program's whole output is in /tmp/konzilo-logs/<name>.log, which `docker exec` reads.
 
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 

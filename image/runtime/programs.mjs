@@ -155,8 +155,9 @@ export function searchCheck(url, { timeoutMs = 2000 } = {}) {
 }
 
 // Each program: who it is to a visitor reading the terminal, its command, its own environment, and what says
-// that it answers. A program with `background` is not waited for before the site is ready. One without a command
-// is a check, which nothing starts.
+// that it answers. A program with `background` is not waited for before the site is ready. One with `startsAgain` ends
+// itself with status 0 for Compose to start it again (`restart: unless-stopped`), which the supervisor does here; every
+// other that ends by itself has failed. One without a command is a check, which nothing starts.
 export const PROGRAMS = {
   forgejo: {
     label: 'Forgejo',
@@ -216,6 +217,8 @@ export const PROGRAMS = {
     command: ['node', '/konzilo/bin/konzilo-preview.js'],
     environment: { KONZILO_FOLDER_SECRET: '/preview-secret', KONZILO_FOLDER_WORK: '/preview-work' },
     ready: answers('http://127.0.0.1:4000/_konzilo/preview/health'),
+    // Within half a minute of an Admin's purge, so that nothing of what went is left in its memory.
+    startsAgain: true,
   },
   // It sleeps until the editors' service asks for an Admin's purge in /purge-control, and serves nothing, so
   // nothing tells that it answers but that it runs. As it pushes the source it holds every save, as the backup would, by

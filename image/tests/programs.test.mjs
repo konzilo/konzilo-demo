@@ -146,6 +146,10 @@ describe('the start', () => {
     assert.equal(environmentOf(PROGRAMS.editors, {}).KONZILO_PEER_WEB, 'http://127.0.0.1:2082');
   });
 
+  test('has the live preview alone started again as it ends itself, which it does after a purge', () => {
+    assert.deepEqual(Object.keys(PROGRAMS).filter((name) => PROGRAMS[name].startsAgain), ['preview']);
+  });
+
   test('gives Typesense no more threads than the core\'s Compose does', () => {
     const { command } = PROGRAMS.typesense;
     for (const [option, value] of [['--thread-pool-size', '1'], ['--num-collections-parallel-load', '1']]) assert.equal(command[command.indexOf(option) + 1], value, option);

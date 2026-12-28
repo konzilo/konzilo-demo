@@ -1173,6 +1173,23 @@ export async function purgePassage(page, name, withinMs = 600_000) {
   return { passage, article: article.path, seconds, held, said };
 }
 
+// The live preview after a purge: within half a minute it ends itself, so that nothing of what went is left in its
+// memory, and the supervisor starts it again, as Compose does, with every other program running on. Waits until it
+// answers again, and gives the seconds that took.
+export async function previewAgain(name, withinMs = 180_000) {
+  const from = Date.now();
+  for (;;) {
+    const lines = (quietly('exec', name, 'cat', '/tmp/konzilo-logs/supervisor.log') ?? failed('the image stopped after the purge')).split('\n');
+    if (lines.some((line) => / preview starts again, /.test(line)) && quietly('exec', name, 'node', '-e', "fetch('http://127.0.0.1:4000/_konzilo/preview/health').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))") !== null) {
+      const others = lines.filter((line) => / ended: /.test(line) && !/ preview ended: status 0$/.test(line));
+      if (others.length > 0) failed(`a program ended beside the preview: ${others.join('; ')}`);
+      return { seconds: (Date.now() - from) / 1000 };
+    }
+    if (Date.now() - from > withinMs) failed(`the live preview did not start again within ${withinMs / 1000} s of the purge; the supervisor's log ends: ${lines.slice(-6).join(' / ')}`);
+    await pause(1000);
+  }
+}
+
 // The site's backup on the editor's Publishing page, where `page` is signed in: to an Admin, `told`, a part Backup
 // saying that the site has no backup destination, so that nothing of it is backed up, as the image's backup, which
 // names none, says; to anyone else no such part, once the page lists the posts. Gives what it said, or null.

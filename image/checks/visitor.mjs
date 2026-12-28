@@ -39,7 +39,8 @@
 // what Forgejo keeps: the three people's second factors locked by a key of the site's own and not by the public one,
 // and a push by force to the source's main branch refused by the seed's rule; a small picture of an original, as the
 // editor's image library shows it; a passage in an old revision purged by the Admin through the editor, the saves held
-// meanwhile and Forgejo's rule back after, and the saves after it live as before; the Admin's Publishing page saying that nothing of the site is backed up, and the Editor's saying nothing of the backup; the contact form sent by a visitor, its
+// meanwhile and Forgejo's rule back after, the live preview, which ends itself after a purge, started again with every
+// other program running on, and the saves after it live as before; the Admin's Publishing page saying that nothing of the site is backed up, and the Editor's saying nothing of the backup; the contact form sent by a visitor, its
 // mail in the mailbox to the form's fictional recipient, and the Admin's Mail page linking to the mailbox; the
 // Admin's Users page listing the three people, linking to the mailbox, and adding a colleague, whose mail Forgejo
 // sends to the mailbox, and who, once they have chosen a password and
@@ -57,7 +58,7 @@
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, coreProgramsOnly, docker, draftDocumentLinks, draftPosts, forgejoKeeps, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, purgePassage, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, smallPicture, startImage, statusAddress, throughForgejo } from './lib.mjs';
+import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, coreProgramsOnly, docker, draftDocumentLinks, draftPosts, forgejoKeeps, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewAgain, previewTab, publishedDocuments, publishingSets, purgePassage, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, smallPicture, startImage, statusAddress, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -212,6 +213,8 @@ async function visiting(run, { label, full }) {
       say(`${label}: the editors' service made a small picture of ${result.smallPicture.of}, ${result.smallPicture.small} bytes of ${result.smallPicture.original}, and gives it to nobody who is not signed in`);
       result.purge = await purgePassage(first.page, NAME);
       say(`${label}: the Admin purged a passage from an old revision of ${result.purge.article} in ${result.purge.seconds.toFixed(1)} s, the saves held for ${result.purge.held.toFixed(1)} s of them; no revision holds it, and Forgejo's rule of main is back. The page said: "${result.purge.said}"`);
+      result.previewAgain = await previewAgain(NAME);
+      say(`${label}: the live preview ended itself after the purge, was started again, and answered ${result.previewAgain.seconds.toFixed(1)} s after the purge was done, with every other program running on`);
       result.backupToAdmin = await backupOnPublishing(first.page, { told: true });
       say(`${label}: the Admin's Publishing page says under Backup: "${result.backupToAdmin}"`);
     }

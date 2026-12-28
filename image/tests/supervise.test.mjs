@@ -134,6 +134,46 @@ describe('supervise', () => {
     assert.equal(alive(survivor), false, 'the other program is stopped');
   });
 
+  // A program that ends itself with `status` as it first runs, once it has started another that would outlive it, and
+  // stays up as it runs again. It writes a line for each run: its own pid and, in the first, the other's.
+  const endingItself = (marks, status) => program('the one that ends itself', `
+    const { appendFileSync, existsSync } = require('node:fs');
+    const again = existsSync(${JSON.stringify(marks)});
+    const other = again ? null : require('node:child_process').spawn(process.execPath, ['-e', 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'], { stdio: 'inherit' });
+    appendFileSync(${JSON.stringify(marks)}, process.pid + ' ' + (other?.pid ?? '') + '\\n');
+    if (!again) process.exit(${status})`, { startsAgain: true });
+  const runsOf = (marks) => (existsSync(marks) ? readFileSync(marks, 'utf8').split('\n').slice(0, -1).map((line) => line.trim().split(' ').map(Number)) : []);
+
+  test('starts a program that ends itself to be started again once more, with nothing left of what it had started, and says nothing of it', async () => {
+    const marks = join(folder, 'again');
+    const control = await run({
+      programs: { steady: program('the steady one', ''), again: endingItself(marks, 0) },
+      order: [['steady', 'again']],
+      then: async ({ signals }) => {
+        try {
+          await until(() => runsOf(marks).length === 2, 'it runs again');
+          const [[, other], [second]] = runsOf(marks);
+          assert.equal(alive(other), false, 'what its first run had started is gone');
+          assert.ok(alive(second), 'its second run stays up');
+        } finally {
+          signals.emit('SIGINT');
+        }
+      },
+    });
+    assert.equal(control.status, 0);
+    assert.deepEqual(control.said, ['Stopping ...']);
+    assert.equal(alive(runsOf(marks)[1][0]), false, 'its second run is stopped with the rest');
+    assert.match(readFileSync(join(control.logs, 'supervisor.log'), 'utf8'), /again ended: status 0\n[^\n]*again starts again, as it ended itself for\n[^\n]*again started, pid \d+/);
+  });
+
+  test('takes such a program that ends in any other way for a failure all the same', async () => {
+    const marks = join(folder, 'failed');
+    const control = await run({ programs: { again: endingItself(marks, 4) }, order: [['again']] });
+    assert.equal(control.status, 1);
+    assert.equal(control.said[0], 'The one that ends itself stopped unexpectedly, with exit status 4.');
+    assert.equal(runsOf(marks).length, 1);
+  });
+
   test('kills a program that does not stop at SIGTERM once the grace is over', async () => {
     // The program writes its pid once its handler is set, and the test sends SIGTERM only then: before it, SIGTERM
     // would end the program by itself.

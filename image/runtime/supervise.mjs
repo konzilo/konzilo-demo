@@ -1,6 +1,7 @@
 // Runs a set of programs as one: starts them stage by stage, each stage once the one before answers, says when
 // all answer, and stops them all, promptly, at SIGINT or SIGTERM, or when one of them stops by itself, which is
-// a failure: it says which, with the last lines it wrote. Nothing a program writes reaches the terminal but
+// a failure: it says which, with the last lines it wrote. One said to end itself to be started again, which Compose
+// does for it, is started again when it ends with status 0. Nothing a program writes reaches the terminal but
 // those lines, made plain; all of it goes to a log of the program's own, and what the supervisor did to each, with
 // the time, to supervisor.log beside them.
 
@@ -15,7 +16,7 @@ const KEPT = 64 * 1024;
 const capitalised = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// `programs`: by name, { label, command, environment, ready, background }; one without a command is a check,
+// `programs`: by name, { label, command, environment, ready, background, startsAgain }; one without a command is a check,
 // which nothing starts and which is only asked, such as whether search answers through the web server, with
 // `lastAnswer()` saying what it got last when it does not answer in time. `order`: the stages, each a list of
 // names. `say`: prints a line. `onStarting(names)`: before each stage, with the programs it starts. `onReady()`:
@@ -106,7 +107,19 @@ export async function supervise({
     running.set(name, child);
     launched.set(name, child);
     note(`${name} started, pid ${child.pid}: ${program.command.join(' ')}`);
-    child.exited.then((how) => decide({ failed: name, ...how }));
+    child.exited.then(async (how) => {
+      if (!program.startsAgain || how.code !== 0) {
+        decide({ failed: name, ...how });
+        return;
+      }
+      if (decided) return;
+      // What it had started ends with it, as with a container, before it runs again.
+      signal(child, 'SIGKILL');
+      await Promise.race([child.closed, pause(1000)]);
+      if (decided) return;
+      note(`${name} starts again, as it ended itself for`);
+      launch(name);
+    });
   }
 
   async function answering(name) {
