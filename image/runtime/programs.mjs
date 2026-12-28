@@ -171,6 +171,9 @@ export const PROGRAMS = {
       '--reset-peers-on-error', '--thread-pool-size', '1', '--num-collections-parallel-load', '1'],
     ready: answers('http://127.0.0.1:8108/health', async (answer) => answer.ok && (await answer.json()).ok === true),
   },
+  // Its settings name one more listener, a socket in /tmp by which it hands a save that waits on to itself as it reads
+  // its settings again (Konzilo 0.46.0). Compose gives it a /tmp no other program shares; here every program shares it,
+  // which opens nothing: each of them reaches Forgejo itself on the loopback.
   web: {
     label: 'Caddy',
     command: ['caddy', 'run', '--config', '/konzilo/compose/web/Caddyfile', '--adapter', 'caddyfile', '--watch'],
@@ -215,7 +218,8 @@ export const PROGRAMS = {
     ready: answers('http://127.0.0.1:4000/_konzilo/preview/health'),
   },
   // It sleeps until the editors' service asks for an Admin's purge in /purge-control, and serves nothing, so
-  // nothing tells that it answers but that it runs.
+  // nothing tells that it answers but that it runs. As it pushes the source it holds every save, as the backup would, by
+  // a file for each second in /backup-control, where the web server and the editors' service look (Konzilo 0.46.0).
   purge: {
     label: 'the purge',
     command: ['node', '/konzilo/bin/konzilo-purge.js'],
@@ -248,10 +252,10 @@ export const PROGRAMS = {
   // the backup runs idle: it says in its log that nothing of the site is backed up, and writes as much where the
   // editors' service reads it, so that the Admin's Publishing page says so too; it takes away each purge the purge
   // hands it in /purges-made, which no destination is to note. It collects nothing, so it never holds the saves,
-  // which the web server asks its own host on the loopback, 2081, about before a write to Forgejo, never reads
-  // Forgejo's data, which Compose mounts for it at /forgejo-data and the image has nowhere but /var/lib/gitea, and
-  // never reads KONZILO_FORGEJO_VERSION, which an archive alone names; and it reaches no network, where Compose gives
-  // it one of its own with a way out.
+  // which the web server asks its own host on the loopback, 2081, about as it passes each write on to Forgejo, never
+  // reads Forgejo's data, which Compose mounts for it at /forgejo-data and the running image has nowhere but
+  // /var/lib/gitea, and never reads KONZILO_FORGEJO_VERSION, which an archive alone names; and it reaches no network,
+  // where Compose gives it one of its own with a way out.
   backup: {
     label: 'the backup',
     command: ['node', '/konzilo/bin/konzilo-backup.js'],
@@ -279,7 +283,10 @@ export const PROGRAMS = {
 // to the editors' service. With the second stage, once the web server and Typesense answer, a search through the web
 // server is asked too. The site is ready when all but the builder answer, that search among them, and the backup
 // once it has said how it stands, so that an Admin's first Publishing page says it; the release the image holds is
-// served while the builder's first build after the start runs on.
+// served while the builder's first build after the start runs on. What Compose runs to its end before Forgejo at every
+// start, forgejo-init and forgejo-secrets, runs once, as the image is prepared (prepare.mjs): the state a copy starts
+// with was made by the release it runs, with its administrator and a key of its own, so there is nothing for either
+// to do. Every copy shares that key, as it shares the seed's people, passwords and keys.
 export const START = [
   ['forgejo', 'typesense', 'web', 'visitors', 'mailbox'],
   ['editors', 'preview', 'purge', 'builder', 'search'],

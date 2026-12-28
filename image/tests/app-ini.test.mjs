@@ -1,9 +1,15 @@
-// Forgejo's app.ini from the settings compose.yaml gives Forgejo.
+// Forgejo's app.ini from the settings compose.yaml gives Forgejo, and the image's own environment-to-ini, by which the
+// core's script gives it one more.
 
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-import { iniOf, sectionAndKey, settingsOf, substitute } from '../runtime/app-ini.mjs';
+import { iniOf, sectionAndKey, settingsOf, substitute, withSettings } from '../runtime/app-ini.mjs';
 import { ENVIRONMENT } from '../runtime/programs.mjs';
 
 // The shape of the core's x-forgejo block, as its compose.yaml has it.
@@ -89,8 +95,46 @@ describe('app.ini', () => {
     assert.throws(() => iniOf({ server: { X: 'a\nb' } }), /line break/);
   });
 
+  test('writes a value Forgejo would read otherwise in backticks, and stops on one it cannot write so', () => {
+    assert.equal(iniOf({ security: { A: 'a#b', B: 'a;b', C: '"a"', D: 'a"b=c' } }), '[security]\nA = `a#b`\nB = `a;b`\nC = `"a"`\nD = a"b=c\n');
+    assert.throws(() => iniOf({ server: { X: 'a`b' } }), /backtick/);
+  });
+
   test('refuses a compose.yaml without Forgejo\'s block, or with a variable of another form', () => {
     assert.throws(() => settingsOf({}, { environment: {}, user: 'node' }), /x-forgejo/);
     assert.throws(() => settingsOf({ 'x-forgejo': { environment: { GITEA_X: '1' } } }, { environment: {}, user: 'node' }), /FORGEJO__section__KEY/);
+  });
+});
+
+// The core's compose/forgejo/init.sh gives a new site its key by it, from a file: `environment-to-ini --config <app.ini>`.
+describe('environment-to-ini', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'environment-to-ini-test-'));
+  after(() => rmSync(folder, { recursive: true, force: true }));
+  const program = fileURLToPath(new URL('../runtime/environment-to-ini.mjs', import.meta.url));
+  const given = (args, environment) => spawnSync(process.execPath, [program, ...args], { encoding: 'utf8', env: environment });
+
+  test('puts a setting in its section, in place of the key\'s line where it has one, and changes nothing else', () => {
+    const text = 'RUN_USER = node\n\n[security]\nINSTALL_LOCK = true\n\n[server]\nHTTP_PORT = 3000\n';
+    assert.equal(withSettings(text, [{ section: 'security', key: 'SECRET_KEY', value: 'k' }]), text.replace('[security]\n', '[security]\nSECRET_KEY = k\n'));
+    assert.equal(withSettings(text, [{ section: 'server', key: 'HTTP_PORT', value: '3001' }]), text.replace('3000', '3001'));
+    assert.equal(withSettings(text, [{ section: 'oauth2', key: 'HTTP_PORT', value: '1' }]), `${text}\n[oauth2]\nHTTP_PORT = 1\n`);
+    assert.equal(withSettings(text, []), text);
+    assert.throws(() => withSettings(text, [{ section: 'security', key: 'SECRET_KEY', value: 'a\nb' }]), /line break/);
+  });
+
+  test('takes each FORGEJO__ variable of its environment, a key by the file it names, says nothing, and leaves the file\'s other lines', () => {
+    const [ini, key] = [join(folder, 'app.ini'), join(folder, 'secret-key')];
+    const text = iniOf({ DEFAULT: { RUN_USER: 'node' }, security: { INSTALL_LOCK: 'true' }, server: { HTTP_PORT: '3000' } });
+    writeFileSync(ini, text);
+    writeFileSync(key, 'a+key/of=64');
+    const run = given(['--config', ini], { FORGEJO__security__SECRET_KEY__FILE: key, GITEA_WORK_DIR: '/var/lib/gitea' });
+    assert.deepEqual([run.status, run.stdout, run.stderr], [0, '', '']);
+    assert.equal(readFileSync(ini, 'utf8'), text.replace('[security]\n', '[security]\nSECRET_KEY = a+key/of=64\n'));
+  });
+
+  test('stops where it is asked for what Forgejo\'s own does and it does not', () => {
+    const run = given(['--config', join(folder, 'app.ini'), '--out', '/x'], {});
+    assert.equal(run.status, 2);
+    assert.match(run.stderr, /takes --config <app\.ini> alone/);
   });
 });

@@ -42,6 +42,7 @@ function given({ says = '0.45.1', exit = 0, without = [] } = {}) {
   write(join(site, 'package.json'), JSON.stringify({ engines: { konzilo: '0.45' } }));
   const store = join(root, 'store');
   const release = join(store, 'releases/0.45.1');
+  if (!without.includes('ready')) write(join(release, 'ready'), '');
   if (!without.includes('compose')) write(join(release, 'core/compose/compose.yaml'), COMPOSE);
   if (!without.includes('package')) write(join(release, 'cli/node_modules/@konzilo/core/package.json'), '{}');
   // A script of Node's own, since nothing below /tmp may be run in Konzilo's image, where `konzilo run` runs the tests.
@@ -90,6 +91,7 @@ describe('the core', () => {
   });
 
   test('stops where the store holds no part of the release where the command keeps it, naming the part', () => {
+    assert.throws(() => takeCore(given({ without: ['ready'] })), /holds no mark of the whole of Konzilo 0\.45\.1/);
     assert.throws(() => takeCore(given({ without: ['compose'] })), /holds no Compose files of Konzilo 0\.45\.1/);
     assert.throws(() => takeCore(given({ without: ['package'] })), /holds no package of Konzilo 0\.45\.1/);
   });

@@ -106,10 +106,15 @@ COPY --from=core-here /konzilo /konzilo
 COPY . /site
 # Only what the preparation runs, so that a change to the supervisor does not prepare again. It reads the demo
 # content as the seed reads it with the site's own scripts/lib/seed-reading.mjs, from /site.
-COPY --from=image runtime/prepare.mjs runtime/programs.mjs runtime/app-ini.mjs runtime/people.json /konzilo-demo/
+COPY --from=image runtime/prepare.mjs runtime/programs.mjs runtime/app-ini.mjs runtime/environment-to-ini.mjs runtime/people.json /konzilo-demo/
 COPY --from=image runtime/buttons /konzilo-demo/buttons
-# The core's init.sh copies Forgejo's templates from where Compose mounts them.
-RUN ln -s /konzilo/compose/forgejo/templates /konzilo/templates && mkdir /prepared && chown node:node /prepared
+# The core's init.sh copies Forgejo's templates from where Compose mounts them, and gives a new site its key by
+# Forgejo's environment-to-ini, for which the image's own stands; the core's konzilo-forgejo-secrets.js finds Forgejo's
+# data where Compose mounts it.
+RUN ln -s /konzilo/compose/forgejo/templates /konzilo/templates \
+	&& chmod 755 /konzilo-demo/environment-to-ini.mjs && ln -s /konzilo-demo/environment-to-ini.mjs /usr/local/bin/environment-to-ini \
+	&& ln -s /var/lib/gitea /forgejo-data \
+	&& mkdir /prepared && chown node:node /prepared
 USER node
 RUN --mount=type=tmpfs,target=/run/secrets node /konzilo-demo/prepare.mjs /prepared/state.tar
 

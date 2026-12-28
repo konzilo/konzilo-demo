@@ -9,6 +9,9 @@
 // - the Compose files, by which the image arranges the programs, and the pins of Node, Forgejo, Typesense and Mailpit;
 // - the texts of the package that say under what terms Konzilo may be used.
 //
+// The files are read where the core's guide says a site's own scripts may count on them (its compose/README.md, Where a
+// release's files lie), once the release is whole there.
+//
 // The two images are those the release's Compose file names by their digests, and the Compose file is one of the files
 // the command has checked, so that nothing of the core in the image is anything but what that release published.
 
@@ -17,8 +20,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-// The release store, where Konzilo's command keeps the releases it has taken (the core's compose/README.md, Konzilo's
-// command on a computer).
+// The release store, where Konzilo's command keeps the releases it has taken (the core's compose/README.md, Where a
+// release's files lie).
 export const storeOf = (env = process.env) => env.KONZILO_STORE || join(env.XDG_DATA_HOME || join(env.HOME || homedir(), '.local/share'), 'konzilo');
 
 // The version Konzilo's command runs for the site in the folder `site`, which it has then taken into its store: the
@@ -43,7 +46,7 @@ export function takeCore({ site, env = process.env, command = ['konzilo'] }) {
   const release = join(storeOf(env), 'releases', version);
   const compose = join(release, 'core');
   const texts = join(release, 'cli/node_modules/@konzilo/core');
-  for (const [what, file] of [['Compose files', join(compose, 'compose/compose.yaml')], ['package', join(texts, 'package.json')]]) {
+  for (const [what, file] of [['mark of the whole', join(release, 'ready')], ['Compose files', join(compose, 'compose/compose.yaml')], ['package', join(texts, 'package.json')]]) {
     if (!existsSync(file)) throw new Error(`the release store holds no ${what} of Konzilo ${version} at ${file}, where its command keeps them`);
   }
   const images = coreImagesIn(readFileSync(join(compose, 'compose/compose.yaml'), 'utf8'), version);

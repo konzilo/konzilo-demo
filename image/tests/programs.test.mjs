@@ -213,6 +213,31 @@ describe('the folders', () => {
   });
 });
 
+// What Compose runs before Forgejo, in two containers, one after the other, the preparation runs before it starts
+// Forgejo, so that the image's state holds a key of the site's own: the core's init.sh, which asks for Forgejo's
+// environment-to-ini, and its konzilo-forgejo-secrets.js, which finds Forgejo's data at /forgejo-data.
+describe('what runs before Forgejo', () => {
+  const dockerfile = readFileSync(new URL('../../Dockerfile', import.meta.url), 'utf8');
+  const prepare = readFileSync(new URL('../runtime/prepare.mjs', import.meta.url), 'utf8');
+  const stage = /^FROM [^\n]* AS prepare$([\s\S]*?)^FROM /m.exec(dockerfile)[1];
+
+  test('is both of the core\'s programs, in Compose\'s order, and then the key looked for', () => {
+    const at = ["'/konzilo/compose/forgejo/init.sh'", "'/konzilo/bin/konzilo-forgejo-secrets.js'", 'keyOf(FORGEJO_HOME) ===', "start('forgejo')"].map((step) => prepare.indexOf(step));
+    assert.ok(at.every((one) => one > 0), JSON.stringify(at));
+    assert.deepEqual([...at].sort((a, b) => a - b), at);
+  });
+
+  test('finds the image\'s environment-to-ini on its PATH, and Forgejo\'s data where Compose has it', () => {
+    assert.match(stage, /^COPY --from=image .*\bruntime\/environment-to-ini\.mjs\b.* \/konzilo-demo\/$/m);
+    assert.match(stage, /chmod 755 \/konzilo-demo\/environment-to-ini\.mjs && ln -s \/konzilo-demo\/environment-to-ini\.mjs \/usr\/local\/bin\/environment-to-ini\b/);
+    assert.match(stage, /ln -s \/var\/lib\/gitea \/forgejo-data\b/);
+  });
+
+  test('leaves no copy of the key outside Forgejo\'s settings', () => {
+    assert.match(prepare, /'\/tmp\/secret-key'/);
+  });
+});
+
 // Everything of the core comes from the core's own images, by the digests its release names (image/lib/core.mjs), for
 // the target and for the build machine alike: the core with Astro, Caddy, the editor and Git LFS, none of them built or
 // installed here, and none from a makers' image of its own.

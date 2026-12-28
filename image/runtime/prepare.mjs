@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // When the image is built, in the Dockerfile's stage `prepare`: what a first start of the core's Compose project
-// does, done once, so that each start of the image takes seconds. Forgejo's setup (the core's init.sh), the seed
-// (the core's seed.js) with the demo's three people, after the demo content is read as the seed reads it and found
+// does, done once, so that each start of the image takes seconds. Forgejo's setup (the core's init.sh, and its
+// konzilo-forgejo-secrets.js, before Forgejo first starts), the seed (the core's seed.js) with the demo's three people, after the demo content is read as the seed reads it and found
 // to hold no mark of a publishing set the seed would read as none, with the local mailbox running, as a local copy
 // has it, for whatever Forgejo mails meanwhile; each of the site's forms given its fictional recipient; the sign-in
 // pages' buttons, the builder's first build with its search index, and the preview's copy of the site; then
@@ -154,7 +154,14 @@ async function prepare() {
   // The editor's origin, which Compose gives forgejo-init alone, and which init.sh writes into the core's footer, the
   // link beside a recovery key that goes on to the editor (Konzilo 0.35.0, ADR 0007).
   await run('forgejo-init', ['sh', '/konzilo/compose/forgejo/init.sh'], { ...forgejoEnvironment, KONZILO_ADMIN_ORIGIN: ENVIRONMENT.KONZILO_ADMIN_ORIGIN });
-  say('Forgejo is set up');
+  // What Compose's forgejo-secrets does next, before Forgejo starts (Konzilo 0.46.0): it gives the administrator, whom
+  // init.sh makes with a password nobody is told, the one in /run/secrets, and sees to it that Forgejo's settings hold
+  // the site's own key, by which it locks people's second factors (the core's ADR 0005 and ADR 0007). It ends well
+  // where a site goes on without a key too, and says so, so the key is looked for here.
+  await run('forgejo-secrets', ['node', '/konzilo/bin/konzilo-forgejo-secrets.js'], environmentOf({}));
+  const { keyOf } = await import('/konzilo/src/forgejo-secrets/key.js');
+  if (keyOf(FORGEJO_HOME) === '') throw new Error(`Forgejo's settings hold no key of the site's own:\n${tail('forgejo-secrets')}`);
+  say('Forgejo is set up, with a key of the site\'s own');
 
   start('mailbox');
   start('forgejo');
@@ -200,7 +207,7 @@ async function prepare() {
   say(`everything stopped, and with the mailbox the ${mailed} mails Forgejo sent while the people were made`);
 
   // What would hold the build's own traces, or is made again at need.
-  for (const path of [BUILT, '/tmp/gitea', '/builder-work/home/.npm', '/preview-work/home/.npm', '/builder-work/home/.cache', '/preview-work/home/.cache']) {
+  for (const path of [BUILT, '/tmp/gitea', '/tmp/secret-key', '/builder-work/home/.npm', '/preview-work/home/.npm', '/builder-work/home/.cache', '/preview-work/home/.cache']) {
     rmSync(path, { recursive: true, force: true });
   }
   for (const folder of EMPTY) {
