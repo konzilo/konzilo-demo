@@ -34,9 +34,12 @@
 // alone and nothing else listening beyond it but the five published ports; the service's two roles run with a PATH of
 // /usr/local/bin alone, as the core's service image runs them, each listening on the loopback alone; the backup run
 // idle, with no destination, saying so in its log and in the state the editors' service reads, and the saves held as
-// the backup holds them, the web server's host on the loopback, 2081, answering 503 while they are and 200 before
-// and after, and a write to Forgejo sent meanwhile waiting until the hold ends and then going through; the Admin's
-// Publishing page saying that nothing of the site is backed up, and the Editor's saying nothing of the backup; the contact form sent by a visitor, its
+// the backup holds them and as the purge does, the web server's host on the loopback, 2081, answering 503 while they are
+// and 200 before and after, and a write to Forgejo sent meanwhile waiting until the hold ends and then going through;
+// what Forgejo keeps: the three people's second factors locked by a key of the site's own and not by the public one,
+// and a push by force to the source's main branch refused by the seed's rule; a small picture of an original, as the
+// editor's image library shows it; a passage in an old revision purged by the Admin through the editor, the saves held
+// meanwhile and Forgejo's rule back after, and the saves after it live as before; the Admin's Publishing page saying that nothing of the site is backed up, and the Editor's saying nothing of the backup; the contact form sent by a visitor, its
 // mail in the mailbox to the form's fictional recipient, and the Admin's Mail page linking to the mailbox; the
 // Admin's Users page listing the three people, linking to the mailbox, and adding a colleague, whose mail Forgejo
 // sends to the mailbox, and who, once they have chosen a password and
@@ -54,7 +57,7 @@
 import { parseArgs } from 'node:util';
 
 import { buildImage, DEFAULT_TAG } from '../build.mjs';
-import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, coreProgramsOnly, docker, draftDocumentLinks, draftPosts, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, startImage, statusAddress, throughForgejo } from './lib.mjs';
+import { addColleague, backupAndHold, backupOnPublishing, comingTimeline, comingVersions, coreProgramsOnly, docker, draftDocumentLinks, draftPosts, forgejoKeeps, formMail, goOnFromRecoveryKey, hostsAndService, installedNothing, keptFromSearch, languages, libraryTitles, mailbox, memory, openBrowser, origin, pause, person, previewTab, publishedDocuments, publishingSets, purgePassage, quietly, redirectAndHidden, reviewerWrites, codeOf, save, say, scheduledPosts, searchesUntilFirstBuild, searchesWithoutResults, serviceRoles, shareDraft, signInToEditor, smallPicture, startImage, statusAddress, throughForgejo } from './lib.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -162,8 +165,10 @@ async function visiting(run, { label, full }) {
     result.serviceRoles = serviceRoles(NAME);
     say(`${label}: the service's roles run as the core's service image runs them, each once, ${Object.entries(result.serviceRoles).map(([role, { pid, PATH, port, health }]) => `the ${role}' (pid ${pid}) with the PATH ${PATH}, listening at ${port} on the loopback alone, its health answering ${health}`).join(', and ')}`);
     result.backup = await backupAndHold(NAME);
-    const { hold } = result.backup;
-    say(`${label}: the backup runs idle, with its destinations' settings ${JSON.stringify(result.backup.destinations)}, says in its log and in its state that the site has no backup destination (${JSON.stringify(result.backup.state)}), and the web server's host for the saves' hold, on the loopback alone, answered ${hold.free}, ${hold.holding} while the saves were held, and ${hold.after} after; a write to Forgejo sent before the hold was answered ${hold.control} in ${hold.controlSeconds.toFixed(1)} s, and the same write sent while the saves were held waited ${hold.waited.toFixed(1)} s, went through ${hold.afterHold.toFixed(1)} s after the hold ended, and was answered ${hold.write} (attempt ${hold.attempts})`);
+    say(`${label}: the backup runs idle, with its destinations' settings ${JSON.stringify(result.backup.destinations)}, and says in its log and in its state that the site has no backup destination (${JSON.stringify(result.backup.state)})`);
+    for (const [by, hold] of Object.entries(result.backup.holds)) say(`${label}: the web server's host for the saves' hold, on the loopback alone, answered ${hold.free}, ${hold.holding} while the saves were held by ${by}-<second>, and ${hold.after} after; a write to Forgejo sent before the hold was answered ${hold.control} in ${hold.controlSeconds.toFixed(1)} s, and the same write sent while the saves were held waited ${hold.waited.toFixed(1)} s, went through ${hold.afterHold.toFixed(1)} s after the hold ended, and was answered ${hold.write} (attempt ${hold.attempts})`);
+    result.forgejo = forgejoKeeps(NAME);
+    say(`${label}: Forgejo locks ${result.forgejo.locked.join(', ')} by a key of the site's own, and by no key its source shows; it has the seed's rules of ${result.forgejo.rules.join(', ')}, and refused a push by force to main: "${result.forgejo.refused}"`);
 
     result.redirectAndHidden = await redirectAndHidden(LANDING);
     say(`${label}: ${LANDING.from} answered ${result.redirectAndHidden.redirect}; ${LANDING.hidden} says noindex, is not in the sitemap, and a search for "${LANDING.words}" found ${result.redirectAndHidden.hits} results without it`);
@@ -203,6 +208,10 @@ async function visiting(run, { label, full }) {
       say(`${label}: a search for "${result.searchesWithoutResults.words}" found nothing twice, the web server logged it twice, and the Admin's Searches without results page counts it ${result.searchesWithoutResults.count} times, and lists no "battery"`);
       result.libraryTitles = await libraryTitles(NAME, first.page);
       say(`${label}: the editor's document library lists each document by its title, and its form shows the title in each language: ${result.libraryTitles.join('; ')}`);
+      result.smallPicture = await smallPicture(first.page);
+      say(`${label}: the editors' service made a small picture of ${result.smallPicture.of}, ${result.smallPicture.small} bytes of ${result.smallPicture.original}, and gives it to nobody who is not signed in`);
+      result.purge = await purgePassage(first.page, NAME);
+      say(`${label}: the Admin purged a passage from an old revision of ${result.purge.article} in ${result.purge.seconds.toFixed(1)} s, the saves held for ${result.purge.held.toFixed(1)} s of them; no revision holds it, and Forgejo's rule of main is back. The page said: "${result.purge.said}"`);
       result.backupToAdmin = await backupOnPublishing(first.page, { told: true });
       say(`${label}: the Admin's Publishing page says under Backup: "${result.backupToAdmin}"`);
     }

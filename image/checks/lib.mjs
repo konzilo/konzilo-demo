@@ -1,11 +1,12 @@
 // What the image's checks share: the image started as a visitor starts it, what it prints, its memory, and a
 // person signed in through the sign-in pages' buttons in a real browser.
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { request } from 'node:http';
 import { createRequire } from 'node:module';
+import { promisify } from 'node:util';
 
 import { FORM_RECIPIENTS, MAIL_PORT, PEOPLE, PORTS, SITE, WEB_ASKED_PORT } from '../runtime/programs.mjs';
 
@@ -956,11 +957,12 @@ export function serviceRoles(name) {
 // second, to see the hold, and for a write sent once it has to wait.
 const HOLD_SECONDS = 7;
 // The saves held, in the container `name`, as the backup holds them while it takes a consistent point of the site,
-// by a file for each second in /backup-control, and a write to Forgejo sent through the git host meanwhile, the same
-// write sent once before the hold too, which goes through at once: what the web server's host on the loopback, 2081,
-// answers before, during and after, how long each write took, and whether the backup's sweep, once a minute, took
-// the files away meanwhile, so that the check is made again. Run as `node`, in the container, on its one clock, which
-// the web server reads the second from.
+// by a file for each second in /backup-control, `saves-held-<second>`, or as the purge does while it pushes the source,
+// `purge-held-<second>`, the script's one argument saying which, and a write to Forgejo sent through the git host
+// meanwhile, the same write sent once before the hold too, which goes through at once: what the web server's host on
+// the loopback, 2081, answers before, during and after, how long each write took, and whether the backup's sweep, once
+// a minute, took the files away meanwhile, so that the check is made again. Run as `node`, in the container, on its one
+// clock, which the web server reads the second from.
 const HOLD_SCRIPT = `
   const { existsSync, rmSync, writeFileSync } = require('node:fs');
   const ask = async (url, init = {}) => {
@@ -978,7 +980,7 @@ const HOLD_SCRIPT = `
     const controlSent = Date.now();
     const control = await write();
     const from = Math.floor(Date.now() / 1000);
-    const held = Array.from({ length: ${HOLD_SECONDS} }, (_, at) => '/backup-control/saves-held-' + (from + at));
+    const held = Array.from({ length: ${HOLD_SECONDS} }, (_, at) => '/backup-control/' + process.argv[1] + '-' + (from + at));
     for (const file of held) writeFileSync(file, JSON.stringify({ by: 'check', id: 'kdemo-img-check', at: new Date().toISOString() }));
     const holding = await ask('http://127.0.0.1:2081/saves');
     await new Promise((resolve) => setTimeout(resolve, 2500));
@@ -993,10 +995,11 @@ const HOLD_SCRIPT = `
 
 // The backup in the container `name`, run idle, as the image names no destination: its log says that nothing of the
 // site is backed up, the state it writes for the editors' service says it has no destination and refused no
-// setting, and it runs with each destination's setting empty. And the saves' hold, which it never takes: the web
-// server's host on the loopback, 2081, listening there alone, answers 200, and 503 while the saves are held, and a
-// write to Forgejo sent meanwhile waits until the hold ends and then goes through, answered as the same write sent
-// before the hold was, which went through within two seconds. Gives what it found.
+// setting, and it runs with each destination's setting empty. And the saves' hold, which it never takes, by the
+// backup's name and by the purge's, which it does take: the web server's host on the loopback, 2081, listening there
+// alone, answers 200, and 503 while the saves are held, and a write to Forgejo sent meanwhile waits until the hold ends
+// and then goes through, answered as the same write sent before the hold was, which went through within two seconds.
+// Gives what it found, each hold by the name of its files.
 export async function backupAndHold(name) {
   const log = quietly('exec', name, 'cat', '/tmp/konzilo-logs/backup.log') ?? '';
   if (!log.includes('konzilo-backup: warning: the site has no backup destination, so nothing of it is backed up')) failed(`the backup's log does not say that the site has no backup destination: ${log.slice(-300)}`);
@@ -1011,16 +1014,163 @@ export async function backupAndHold(name) {
   if (backups.length !== 1) failed(`the backup runs ${backups.length} times, not once`);
   if (backups[0].destinations.some((setting) => setting !== '')) failed(`the backup runs with its destinations' settings ${JSON.stringify(backups[0].destinations)}, not each empty`);
   onLoopbackAlone(listeningIn(name), 2081, 'the web server\'s host for the saves\' hold');
+  return { state, destinations: backups[0].destinations, holds: { 'saves-held': savesHeld(name, 'saves-held'), 'purge-held': savesHeld(name, 'purge-held') } };
+}
+
+// One hold of the saves, by files of the name `by`, as backupAndHold() says.
+function savesHeld(name, by) {
   for (let attempt = 1; ; attempt += 1) {
-    const hold = JSON.parse(docker('exec', name, 'node', '-e', HOLD_SCRIPT));
+    const hold = JSON.parse(docker('exec', name, 'node', '-e', HOLD_SCRIPT, by));
     if (hold.kept < hold.held && attempt < 3) continue;
     if (hold.free !== 200 || hold.after !== 200) failed(`the web server's host for the saves' hold answered ${hold.free} before the hold and ${hold.after} after it, not 200`);
     if (typeof hold.control !== 'number' || [502, 503, 504].includes(hold.control) || hold.controlMs > 2000) failed(`a write to Forgejo sent before the hold was answered ${hold.control} after ${hold.controlMs} ms, not by Forgejo within two seconds`);
     if (hold.holding !== 503) failed(`the web server's host for the saves' hold answered ${hold.holding} while the saves were held, not 503`);
     if (hold.write !== hold.control) failed(`a write to Forgejo sent while the saves were held was answered ${hold.write}, not ${hold.control}, as the same write before the hold`);
     if (hold.answered < hold.until) failed(`a write to Forgejo sent while the saves were held went through ${((hold.until - hold.answered) / 1000).toFixed(1)} s before the hold ended`);
-    return { state, destinations: backups[0].destinations, hold: { attempts: attempt, free: hold.free, control: hold.control, controlSeconds: hold.controlMs / 1000, holding: hold.holding, after: hold.after, write: hold.write, waited: (hold.answered - hold.sent) / 1000, afterHold: (hold.answered - hold.until) / 1000 } };
+    return { attempts: attempt, free: hold.free, control: hold.control, controlSeconds: hold.controlMs / 1000, holding: hold.holding, after: hold.after, write: hold.write, waited: (hold.answered - hold.sent) / 1000, afterHold: (hold.answered - hold.until) / 1000 };
   }
+}
+
+// What Forgejo keeps in the container `name`, read there as `node`. Its settings hold a key of the site's own, by which
+// it locks people's second factors: everything it has locked opens by that key, and nothing by the one Forgejo falls
+// back on where its settings hold none, which its source shows to anybody. And the rules the seed makes for the source:
+// nobody pushes to `main` by force, which a commit of no history, pushed there as the instance's account, is refused
+// for, `main` standing as it stood; and the record of purges and each tag are the instance's account's alone.
+const KEPT_SCRIPT = `
+  import { spawnSync } from 'node:child_process';
+  import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+  import { DatabaseSync } from 'node:sqlite';
+  import { keyOf } from '/konzilo/src/forgejo-secrets/key.js';
+  import { PUBLIC_KEY, sealedValues } from '/konzilo/src/forgejo-secrets/sealed.js';
+  const key = keyOf('/var/lib/gitea');
+  const database = new DatabaseSync('/var/lib/gitea/data/gitea.db', { readOnly: true });
+  const locked = sealedValues(database).map((one) => ({ what: one.what, own: key !== '' && one.open(key) !== null, public: one.open(PUBLIC_KEY) !== null }));
+  database.close();
+  const token = readFileSync('/state/instance-token', 'utf8').trim();
+  const forgejo = 'http://127.0.0.1:3000';
+  const api = async (path) => (await fetch(forgejo + '/api/v1/repos/ampfield/source' + path, { headers: { authorization: 'token ' + token } })).json();
+  const rules = (await api('/branch_protections')).map((rule) => ({ name: rule.rule_name || rule.branch_name, push: rule.enable_push, only: rule.enable_push_whitelist ? rule.push_whitelist_usernames : null }));
+  const tags = (await api('/tag_protections')).map((rule) => ({ name: rule.name_pattern, only: rule.whitelist_usernames }));
+  const head = async () => (await api('/branches/main')).commit.id;
+  const before = await head();
+  const folder = mkdtempSync('/tmp/kdemo-check-');
+  const env = { ...process.env, HOME: folder, GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: 'Authorization: Basic ' + Buffer.from('konzilo:' + token).toString('base64'), GIT_AUTHOR_NAME: 'check', GIT_AUTHOR_EMAIL: 'check@example.com', GIT_COMMITTER_NAME: 'check', GIT_COMMITTER_EMAIL: 'check@example.com' };
+  const git = (...args) => spawnSync('git', args, { cwd: folder, env, encoding: 'utf8' });
+  const clone = git('clone', '--quiet', '--bare', '--depth', '1', forgejo + '/ampfield/source.git', 'source.git');
+  const alone = git('--git-dir=source.git', 'commit-tree', 'main^{tree}', '-m', 'A commit of no history').stdout.trim();
+  const forced = git('--git-dir=source.git', 'push', '--force', 'origin', alone + ':refs/heads/main');
+  rmSync(folder, { recursive: true, force: true });
+  process.stdout.write(JSON.stringify({ key: key.length, locked, rules, tags, clone: clone.status, alone, forced: { status: forced.status, said: forced.stderr.trim() }, before, after: await head() }));
+`;
+export function forgejoKeeps(name) {
+  const kept = JSON.parse(docker('exec', name, 'node', '--input-type=module', '-e', KEPT_SCRIPT));
+  if (kept.key === 0) failed('Forgejo\'s settings hold no key of the site\'s own');
+  if (!PEOPLE.every(({ user }) => kept.locked.some(({ what }) => what === `the second factor of ${user}`))) failed(`Forgejo has not locked the second factor of each of the three people: ${JSON.stringify(kept.locked)}`);
+  const open = kept.locked.filter((one) => !one.own || one.public);
+  if (open.length > 0) failed(`what Forgejo locks is not locked by the site's own key: ${JSON.stringify(open)}`);
+  const main = kept.rules.find((rule) => rule.name === 'main');
+  if (!main?.push || main.only !== null) failed(`Forgejo has no rule of the seed's for the branch main: ${JSON.stringify(kept.rules)}`);
+  if (JSON.stringify(kept.rules.find((rule) => rule.name === 'konzilo-purges')?.only) !== '["konzilo"]') failed(`Forgejo's rule for the branch konzilo-purges is not the instance's account's alone: ${JSON.stringify(kept.rules)}`);
+  if (JSON.stringify(kept.tags.find((rule) => rule.name === '*')?.only) !== '["konzilo"]') failed(`Forgejo's rule for the source's tags is not the instance's account's alone: ${JSON.stringify(kept.tags)}`);
+  if (kept.clone !== 0 || !/^[0-9a-f]{40,}$/.test(kept.alone)) failed(`the source could not be cloned to push by force from: ${JSON.stringify(kept)}`);
+  if (kept.forced.status === 0 || !/protected/i.test(kept.forced.said) || kept.after !== kept.before) failed(`a push by force to main was not refused by its rule: status ${kept.forced.status}, main ${kept.before} before and ${kept.after} after: ${kept.forced.said}`);
+  return { locked: kept.locked.map(({ what }) => what), rules: [...kept.rules, ...kept.tags].map((rule) => rule.name), refused: /[^\n]*protected[^\n]*/i.exec(kept.forced.said)[0].replace(/^remote:\s*/, '').trim() };
+}
+
+// A small picture of an original, as the editor's image library shows it: whoever is signed in on `page` is answered
+// with a picture smaller than the original, which the editors' service made in a process of its own (Konzilo 0.46.0),
+// and one not signed in with 401. The original is the largest of the demo content's. Gives its name and both sizes.
+export async function smallPicture(page) {
+  const media = new URL('../../demo-content/media/', import.meta.url);
+  const { of, size } = readdirSync(media).filter((file) => file.endsWith('.webp')).map((file) => ({ of: file, size: statSync(new URL(file, media)).size })).sort((a, b) => b.size - a.size)[0];
+  const address = `${origin('admin')}/_konzilo/thumbnail?of=${encodeURIComponent(of)}`;
+  const stranger = await fetch(address);
+  if (stranger.status !== 401) failed(`the small picture of ${of} was answered ${stranger.status} to one not signed in, not 401`);
+  const answer = await page.evaluate(async (from) => {
+    const { token } = JSON.parse(localStorage.getItem('sveltia-cms.user'));
+    const picture = await fetch(from, { headers: { authorization: `token ${token}` } });
+    return { status: picture.status, type: picture.headers.get('content-type'), bytes: (await picture.arrayBuffer()).byteLength };
+  }, address);
+  if (answer.status !== 200 || answer.type !== 'image/webp' || answer.bytes === 0 || answer.bytes >= size) failed(`the small picture of ${of}, ${size} bytes, was answered ${JSON.stringify(answer)}`);
+  return { of, original: size, small: answer.bytes };
+}
+
+// Watches /backup-control until a hold of the purge's has come and gone, for at most ten minutes, and says how long it
+// stood, in seconds.
+const PURGE_WATCH_SCRIPT = `
+  const { readdirSync } = require('node:fs');
+  const [from, seen] = [Date.now(), { first: null, last: null }];
+  const look = () => {
+    const now = Date.now();
+    if (readdirSync('/backup-control').some((file) => file.startsWith('purge-held-'))) {
+      seen.first ??= now;
+      seen.last = now;
+    } else if (seen.first !== null || now - from > 600000) {
+      process.stdout.write(JSON.stringify({ held: seen.first === null ? null : (seen.last - seen.first) / 1000 }));
+      return;
+    }
+    setTimeout(look, 50);
+  };
+  look();
+`;
+// Two saves of an article from outside the editor, as the Admin: one with the passage PASSAGE in a paragraph of its own at the
+// end of the file FILE, and one without it again.
+const PASSAGE_SCRIPT = `
+  import { readFileSync } from 'node:fs';
+  const token = readFileSync('/state/instance-token', 'utf8').trim();
+  const { FILE, PASSAGE, AS } = process.env;
+  const at = 'http://127.0.0.1:3000/api/v1/repos/ampfield/source/contents/' + FILE.split('/').map(encodeURIComponent).join('/');
+  const headers = { authorization: 'token ' + token, 'content-type': 'application/json' };
+  const said = async (answer) => {
+    if (!answer.ok) throw new Error(answer.status + ' ' + (await answer.text()).slice(0, 200));
+    return answer.json();
+  };
+  const { content, sha } = await said(await fetch(at, { headers }));
+  const text = Buffer.from(content, 'base64').toString('utf8');
+  const save = async (now, from) => (await said(await fetch(at + '?sudo=' + AS, { method: 'PUT', headers, body: JSON.stringify({ branch: 'main', message: 'A save from outside the editor', sha: from, content: Buffer.from(now).toString('base64') }) }))).content.sha;
+  await save(text, await save(text.trimEnd() + '\\n\\nFor a visit, ask for ' + PASSAGE + '.\\n', sha));
+`;
+// An Admin's purge of a passage, by whoever is signed in on `page`, from the page Purge a passage: an old revision of an
+// article holds the passage, the Admin finds it once the site is built without it, goes through the purge's steps, and
+// reads what it changed; no revision holds it any longer; the purge held the saves meanwhile, in the image's
+// /backup-control; and the rule of `main`, which it lifts to push, is back. Gives how long it took and what the page said.
+export async function purgePassage(page, name, withinMs = 600_000) {
+  const passage = `Nils Holm ${Date.now().toString(36)}`;
+  const article = sourcePosts(name).filter((post) => post.collection === 'articles' && post.language === LANGUAGES[0].tag && post.status === 'published' && Date.parse(post.date) < Date.now()).at(-1) ?? failed('the source holds no published article');
+  docker('exec', '--env', `FILE=${article.path}`, '--env', `PASSAGE=${passage}`, '--env', `AS=${person('Admin').user}`, name, 'node', '--input-type=module', '-e', PASSAGE_SCRIPT);
+  // While the published site may still hold it, the page offers no purge, so the passage is asked for again until it does.
+  const purge = page.getByRole('button', { name: 'Purge from every old revision…' });
+  const find = async () => {
+    await page.goto(`${origin('admin')}/#/pages/purge-passage`);
+    const field = page.getByRole('searchbox', { name: 'Passage' });
+    await field.waitFor({ timeout: 60_000 });
+    await field.fill(passage);
+    await field.press('Enter');
+  };
+  for (const until = Date.now() + withinMs; ; ) {
+    await find();
+    if (await purge.waitFor({ timeout: 10_000 }).then(() => true, () => false)) break;
+    if (Date.now() > until) failed(`the page Purge a passage offers no purge of a passage an old revision of ${article.path} holds: ${(await page.locator('.kz-passage').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)}`);
+  }
+  const watched = promisify(execFile)('docker', ['exec', name, 'node', '-e', PURGE_WATCH_SCRIPT]);
+  await purge.click();
+  const dialog = page.getByRole('dialog', { name: 'Purge the passage from every old revision?' });
+  await dialog.getByRole('button', { name: 'I mean it: go on' }).click();
+  await dialog.getByRole('textbox', { name: 'To purge it for good, write the passage again:' }).fill(passage);
+  await dialog.getByRole('button', { name: 'Purge for good', exact: true }).click();
+  // Nobody else has a form open, or somebody has, of whom the Admin then goes ahead anyway.
+  await dialog.getByRole('button', { name: /^(Purge for good now|Run anyway)$/ }).click();
+  const from = Date.now();
+  const done = page.getByText(/^The passage was purged\./);
+  await done.waitFor({ timeout: withinMs }).catch(async () => failed(`the purge was not done within ${withinMs / 1000} s; the page says: ${(await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 600)}`));
+  const seconds = (Date.now() - from) / 1000;
+  const said = (await done.textContent()).trim();
+  const { held } = JSON.parse((await watched).stdout);
+  if (held === null) failed('the purge held no save: /backup-control never had a file purge-held-<second>');
+  await find();
+  await page.getByText(/^No revision holds it, nor any old version of what was published/).waitFor({ timeout: 60_000 });
+  forgejoKeeps(name);
+  return { passage, article: article.path, seconds, held, said };
 }
 
 // The site's backup on the editor's Publishing page, where `page` is signed in: to an Admin, `told`, a part Backup
