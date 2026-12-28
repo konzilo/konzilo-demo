@@ -1035,7 +1035,8 @@ function savesHeld(name, by) {
 // it locks people's second factors: everything it has locked opens by that key, and nothing by the one Forgejo falls
 // back on where its settings hold none, which its source shows to anybody. And the rules the seed makes for the source:
 // nobody pushes to `main` by force, which a commit of no history, pushed there as the instance's account, is refused
-// for, `main` standing as it stood; and the record of purges and each tag are the instance's account's alone.
+// for, `main` standing as it stood; and the record of purges, every other branch
+// and each tag are the instance's account's alone, and the source takes no pull request.
 const KEPT_SCRIPT = `
   import { spawnSync } from 'node:child_process';
   import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -1051,6 +1052,7 @@ const KEPT_SCRIPT = `
   const api = async (path) => (await fetch(forgejo + '/api/v1/repos/ampfield/source' + path, { headers: { authorization: 'token ' + token } })).json();
   const rules = (await api('/branch_protections')).map((rule) => ({ name: rule.rule_name || rule.branch_name, push: rule.enable_push, only: rule.enable_push_whitelist ? rule.push_whitelist_usernames : null }));
   const tags = (await api('/tag_protections')).map((rule) => ({ name: rule.name_pattern, only: rule.whitelist_usernames }));
+  const pulls = (await api('')).has_pull_requests;
   const head = async () => (await api('/branches/main')).commit.id;
   const before = await head();
   const folder = mkdtempSync('/tmp/kdemo-check-');
@@ -1060,7 +1062,7 @@ const KEPT_SCRIPT = `
   const alone = git('--git-dir=source.git', 'commit-tree', 'main^{tree}', '-m', 'A commit of no history').stdout.trim();
   const forced = git('--git-dir=source.git', 'push', '--force', 'origin', alone + ':refs/heads/main');
   rmSync(folder, { recursive: true, force: true });
-  process.stdout.write(JSON.stringify({ key: key.length, locked, rules, tags, clone: clone.status, alone, forced: { status: forced.status, said: forced.stderr.trim() }, before, after: await head() }));
+  process.stdout.write(JSON.stringify({ key: key.length, locked, rules, tags, pulls, clone: clone.status, alone, forced: { status: forced.status, said: forced.stderr.trim() }, before, after: await head() }));
 `;
 export function forgejoKeeps(name) {
   const kept = JSON.parse(docker('exec', name, 'node', '--input-type=module', '-e', KEPT_SCRIPT));
@@ -1071,6 +1073,9 @@ export function forgejoKeeps(name) {
   const main = kept.rules.find((rule) => rule.name === 'main');
   if (!main?.push || main.only !== null) failed(`Forgejo has no rule of the seed's for the branch main: ${JSON.stringify(kept.rules)}`);
   if (JSON.stringify(kept.rules.find((rule) => rule.name === 'konzilo-purges')?.only) !== '["konzilo"]') failed(`Forgejo's rule for the branch konzilo-purges is not the instance's account's alone: ${JSON.stringify(kept.rules)}`);
+  // One of a pattern, for every branch but those two, which Forgejo would otherwise let an Admin or an Editor make.
+  if (!kept.rules.some((rule) => /[*?]/.test(rule.name) && JSON.stringify(rule.only) === '["konzilo"]')) failed(`Forgejo has no rule that only the instance's account makes another branch: ${JSON.stringify(kept.rules)}`);
+  if (kept.pulls !== false) failed('the source takes pull requests in Forgejo');
   if (JSON.stringify(kept.tags.find((rule) => rule.name === '*')?.only) !== '["konzilo"]') failed(`Forgejo's rule for the source's tags is not the instance's account's alone: ${JSON.stringify(kept.tags)}`);
   if (kept.clone !== 0 || !/^[0-9a-f]{40,}$/.test(kept.alone)) failed(`the source could not be cloned to push by force from: ${JSON.stringify(kept)}`);
   if (kept.forced.status === 0 || !/protected/i.test(kept.forced.said) || kept.after !== kept.before) failed(`a push by force to main was not refused by its rule: status ${kept.forced.status}, main ${kept.before} before and ${kept.after} after: ${kept.forced.said}`);
