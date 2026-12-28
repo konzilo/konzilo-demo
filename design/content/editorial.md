@@ -75,9 +75,9 @@ No address, collection `offices`: an office has no page of its own. The contact 
 | `postalCode` | `string` | `text` | Postal code | Required; a card writes it after the town in the United Kingdom, before it elsewhere |
 | `locality` | `string` | `text` | Town | Required, translated |
 | `country` | `string` | `select` | Country | `SE` (Sweden), `NL` (the Netherlands), `GB` (United Kingdom), the value ISO 3166-1's two letters, as Google's guide asks of a job posting's country, the label what a card shows; required |
-| `telephoneNote` | `string` | `text` | Words before the telephone number | Translated; where calls go elsewhere: Rotterdam's `Calls go through our switchboard in Gothenburg` |
+| `telephoneNote` | `string` | `text` | Words after the telephone number | Translated; where calls go elsewhere: Rotterdam's `Calls go through our switchboard in Gothenburg` |
 | `telephone` | `string` | `text` | Telephone, with the country code | Required, `+46 31 390 06 00`; a Swedish card writes a Swedish number as a Swede does, `031-390 06 00` |
-| `email` | `string` | `text` | E-mail | Required; a card writes its label before it |
+| `email` | `string` | `text` | E-mail | Required |
 | `position` | `integer` | `number` | Place among the offices, 1 for the head office | Required; the contact page lists them by it: Gothenburg 1, Malmö 2, Rotterdam 3, Leeds 4 |
 
 Structured data type: `LocalBusiness`, its address from `street`, `postalCode`, `locality` and `country`, its `telephone` and its `email`; the core gives its title as its name and the publisher as its parent. It stands on the contact page, which lists them all, and on each vacancy at it. Body elements: `paragraph`, though an office has no body.

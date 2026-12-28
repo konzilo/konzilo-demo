@@ -50,7 +50,7 @@ konzilo run check  # that the description, the demo content and every page are a
 Sign in to the editor as `anna`, with the password in `local-secrets/account-password`, which everyone knows, as they know the demo's others. This copy answers on ports of its own, those in `.env`, so it runs beside the image's.
 
 - `site-description.json` declares the content model: the types industry, case study, vacancy and office beside Konzilo's own, the taxonomies, the menus, the settings and the forms.
-- `src/` holds the templates. They place Konzilo's components, which draw themselves in the site's design, Konzilo's default one. The only component with a look of its own is the offices' cards on *Contact*.
+- `src/` holds the templates. They place Konzilo's components, which draw themselves in the site's design, Konzilo's default one.
 - `design/` is where the texts, the pictures and the logos are written, and `demo-content/` what `konzilo run demo-content` makes of them, which a local copy starts with. [`design/README.md`](design/README.md) says what the site is about and which pages it has.
 
 ## What it needs

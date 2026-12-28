@@ -149,7 +149,7 @@
           "required": true,
           "translated": false
         },
-        "telephoneNote": { "label": { "en": "Words before the telephone number", "sv": "Text före telefonnumret" }, "type": "string", "control": "text", "translated": true },
+        "telephoneNote": { "label": { "en": "Words after the telephone number", "sv": "Text efter telefonnumret" }, "type": "string", "control": "text", "translated": true },
         "telephone": { "label": { "en": "Telephone, with the country code", "sv": "Telefon, med landsnummer" }, "type": "string", "control": "text", "required": true, "translated": false },
         "email": { "label": { "en": "E-mail", "sv": "E-post" }, "type": "string", "control": "text", "required": true, "translated": false },
         "position": { "label": { "en": "Place among the offices, 1 for the head office", "sv": "Plats bland kontoren, 1 för huvudkontoret" }, "type": "integer", "control": "number", "required": true, "translated": false }

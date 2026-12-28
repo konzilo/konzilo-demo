@@ -15,7 +15,7 @@ Precedence over any conflicting skill, README, or other doc unless the user over
 ## Non-obvious
 
 - Thomas dictates: `/[ck]on[csz]ilo/i` means Konzilo.
-- The site runs Konzilo's default design. A change of how every page looks is made in Konzilo, or by a design an Admin imports, never by a stylesheet here. `src/styles/offices.css` styles the one component of the site's own.
+- The site runs Konzilo's default design. A change of how every page looks is made in Konzilo, or by a design an Admin imports, never by a stylesheet here, of which there is none: the site's own components are drawn by Konzilo's page parts, as the offices on *Contact* are by its cards.
 - `demo-content/` is made from `design/` by `konzilo run demo-content`, in the same commit as the change. Never edit it by hand.
 - A script that imports `@konzilo/core` runs by `konzilo run <script>`, in Konzilo's image, which has no browser and does not see `dist/`. One that needs a browser or Docker runs on the computer, by `npm run`.
 - A class of the site's own never begins with `kz-`, and a component of its own that a page's body places is named `site-…`.

@@ -6,7 +6,7 @@
   "type": "module",
   "engines": {
     "node": ">=26",
-    "konzilo": "0.45"
+    "konzilo": "0.46"
   },
   "scripts": {
     "dev": "konzilo dev",

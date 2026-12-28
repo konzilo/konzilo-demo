@@ -12,11 +12,10 @@ process.env.KONZILO_ORIGIN ??= 'http://localhost:4321';
 
 export default defineConfig({
   // Konzilo draws the site in its design, with its own components. What is the site's own beside them: the presentation
-  // `offices`, which the contact page lists its offices by, its styles, the search page and the terms' pages, and the
-  // words it has in place of Konzilo's in each language, from design/content/.
+  // `offices`, which the contact page lists its offices by, the search page and the terms' pages, and the words it has
+  // in place of Konzilo's in each language, from design/content/.
   integrations: [konzilo({
     presentations: { offices: './src/components/OfficeCards.astro' },
-    bodyStyles: ['./src/styles/offices.css'],
     searchPage: './src/components/SearchPage.astro',
     termPage: './src/components/TermPage.astro',
     texts: Object.fromEntries(languages.map((locale) => [locale, siteTexts(locale)])),

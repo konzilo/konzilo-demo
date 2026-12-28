@@ -1,54 +1,44 @@
 ---
 // The presentation `offices` of a post list (site-description.json): the site's own type `office` as cards, which the
 // contact page lists its offices by. Konzilo's `cards` shows a post by its title, its excerpt and its picture; an office
-// has an address, a telephone number and an e-mail address instead, so the site draws its cards itself, in the design's
-// own values (src/styles/offices.css). Each holds:
+// has an address, a telephone number and an e-mail address instead, so the site hands Konzilo's card those. Each holds:
 //
 // - its eyebrow, the line over its name, such as "Head office", and its name, the office's title, as an h3, since the
 //   list stands under a section's h2;
 // - its postal address on two lines, the street, then the postal code and the town, the code after the town in the
 //   United Kingdom, as a British address writes it, and the country by the label its select gives in the page's
 //   language;
-// - its telephone number, linked, after its note where it has one, such as Rotterdam's "Calls go through our
-//   switchboard in Gothenburg", and a Swedish number in Swedish as a Swede writes it, 031-390 06 00
-//   (design/languages.md, Telephone numbers);
-// - its e-mail address, linked, after the label of the field that holds it, "E-mail".
+// - its telephone number, linked, with its note where it has one, such as Rotterdam's "Calls go through our switchboard
+//   in Gothenburg", and a Swedish number in Swedish as a Swede writes it, 031-390 06 00 (design/languages.md, Telephone
+//   numbers);
+// - its e-mail address, linked.
 //
-// An office has no page, so no card links to one.
+// An office has no page, so no card links to one. What an editor leaves empty is not drawn.
 import { publicSite } from '@konzilo/core/astro';
 import { optionLabel } from '@konzilo/core/astro/helpers';
-import description from '../../site-description.json';
-import { labelIn } from '../lib/labels.js';
+import Card from '@konzilo/core/astro/page-parts/Card.astro';
+import CardGrid from '@konzilo/core/astro/page-parts/CardGrid.astro';
 
-const { posts = [], empty, 'data-konzilo-block': block } = Astro.props;
+const { posts = [], empty, place, 'data-konzilo-block': block } = Astro.props;
 const { locale } = publicSite(Astro.url);
-const email = labelIn(description.types.office.fields.email.label, locale);
 
-// A heading's id as Konzilo gives a heading in a body one: its words in lower case, joined by hyphens.
-const idOf = (words) => String(words).toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
 // A number as the page's language writes it: a Swedish one, +46 and then the area code, in Swedish as 0 and the area
 // code, a hyphen after it; any other as it is held, with its country code.
 const numberIn = (number) => (locale === 'sv_SE' && number.startsWith('+46 ') ? `0${number.slice(4)}`.replace(' ', '-') : number);
-
-const offices = posts.map(({ entry }) => ({
-  ...entry.data,
-  place: entry.data.country === 'GB' ? `${entry.data.locality} ${entry.data.postalCode}` : `${entry.data.postalCode} ${entry.data.locality}`,
-  countryName: optionLabel(entry, 'country', Astro.url),
-  note: entry.data.telephoneNote?.trim(),
-  number: numberIn(entry.data.telephone),
-  call: `tel:${entry.data.telephone.replace(/[^\d+]/g, '')}`,
-}));
+const joined = (parts, between) => parts.filter(Boolean).join(between);
+const town = ({ country, locality, postalCode }) => joined(country === 'GB' ? [locality, postalCode] : [postalCode, locality], ' ');
 ---
-{offices.length > 0 ? (
-  <div class="site-offices" data-konzilo-block={block}>
-    {offices.map((office) => (
-      <article class="site-office">
-        {office.eyebrow && <p class="site-office-eyebrow">{office.eyebrow}</p>}
-        <h3 class="site-office-name" id={idOf(office.title)}>{office.title}</h3>
-        <p>{office.street}<br />{office.place}, {office.countryName}</p>
-        <p>{office.note && `${office.note}, `}<a class:list={{ 'site-office-number': !office.note }} href={office.call}>{office.number}</a></p>
-        <p>{email} <a href={`mailto:${office.email}`}>{office.email}</a></p>
-      </article>
+{posts.length > 0 ? (
+  <CardGrid place={place} data-konzilo-block={block}>
+    {posts.map(({ entry }) => (
+      <Card
+        eyebrow={entry.data.eyebrow} heading={entry.data.title}
+        contacts={[
+          { address: [entry.data.street, joined([town(entry.data), optionLabel(entry, 'country', Astro.url)], ', ')] },
+          entry.data.telephone && { telephone: numberIn(entry.data.telephone), href: `tel:${entry.data.telephone.replace(/[^\d+]/g, '')}`, note: entry.data.telephoneNote?.trim() },
+          { email: entry.data.email },
+        ]}
+      />
     ))}
-  </div>
+  </CardGrid>
 ) : empty && <p data-konzilo-block={block}>{empty}</p>}

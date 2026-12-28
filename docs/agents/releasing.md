@@ -4,7 +4,7 @@ What the scripts' own headers do not say. `image/build.mjs`, `image/checks/visit
 
 ## Taking up a release
 
-The site's files name the major of Konzilo they are made for, `engines.konzilo` in `package.json`, such as `"0.45"`, or `"1"` from 1.0.0 on, and hold nothing of Konzilo's. Konzilo's command, `konzilo`, takes the newest release of that major, checks its signature, and runs the site in its images. It comes by Konzilo's script for a computer (its `compose/README.md`, *Konzilo's command on a computer*), and must be on the PATH for everything below, the image's build and release included.
+The site's files name the major of Konzilo they are made for, `engines.konzilo` in `package.json`, such as `"0.46"`, or `"1"` from 1.0.0 on, and hold nothing of Konzilo's. Konzilo's command, `konzilo`, takes the newest release of that major, checks its signature, and runs the site in its images. It comes by Konzilo's script for a computer (its `compose/README.md`, *Konzilo's command on a computer*), and must be on the PATH for everything below, the image's build and release included.
 
 The site is drawn by Konzilo's components in Konzilo's default design, so a release may change how a page looks with no change here. The built site is the reference for the design: a release is judged by how the pages look beside how they looked before it.
 
