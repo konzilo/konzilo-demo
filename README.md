@@ -56,7 +56,7 @@ Sign in to the editor as `anna`, with the password in `local-secrets/account-pas
 ## What it needs
 
 - **A container engine** that runs Linux containers, running. The demo was tried with Docker Desktop on a Mac with Apple silicon, for both architectures, the one for Intel and AMD processors emulated, and with rootless Podman and with nerdctl, each run inside a Linux container on that Mac. It was not tried on Windows, nor with Docker Engine on Linux, OrbStack, Colima or Rancher Desktop.
-- **Memory:** about 1.7 GB once it has started, up to about 5 GB while the live preview is open and a save is being built, and somewhat more while share links to a draft are made and opened. Give the engine 8 GB, or 6 at the least. Version 1.29.0, which took less, did all of it in a container held to 4 GB without swapping, and in one held to 2 GB slowly, by moving close to 1 GB into the engine's swap.
+- **Memory:** about 1 GB once it has started, up to about 5 GB while the live preview is open and a save is being built, and somewhat more while share links to a draft are made and opened. Give the engine 8 GB, or 6 at the least. Version 1.29.0, which took less, did all of it in a container held to 4 GB without swapping, and in one held to 2 GB slowly, by moving close to 1 GB into the engine's swap.
 - **An architecture** it is built for: `linux/arm64`, such as Apple silicon, or `linux/amd64`, such as Intel and AMD processors. The engine fetches the one that fits.
 - **The ports 8080 to 8084** on your own computer. The command publishes them on `127.0.0.1` alone, so that nothing else on your network reaches the demo, whose passwords everyone knows.
 
